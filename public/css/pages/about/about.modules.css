@@ -6,8 +6,18 @@
 }
 
 .about-me-picture {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
   border-radius: 5rem;
   box-shadow: 0 2px 4px rgba(27, 27, 27, 0.1);
+}
+
+.about-me-name {
+  font-family: var(--title-font-family);
+  font-size: 2.8rem;
+  font-weight: 600;
+  line-height: 1.2;
 }
 
 .about-me-description {
@@ -15,6 +25,7 @@
 }
 
 .about-me-footer {
+  font-size: 1.6rem;
   margin-bottom: 1rem;
 }
 
@@ -28,6 +39,8 @@
 }
 
 .download-resume-btn {
+  display: inline-flex;
+  align-items: center;
   background-color: var(--default-text-color);
   color: var(--default-background-color);
   border-radius: 0.8rem;

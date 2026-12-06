@@ -142,7 +142,7 @@ def test_errors_and_health_are_never_stored(client, path):
 
 
 def test_public_files_do_not_get_page_cache_headers(client):
-    response = client.get('/img/profile-picture.jpg')
+    response = client.get('/img/about.jpg')
 
     assert response.status_code == 200
     assert 'Vercel-CDN-Cache-Control' not in response.headers
@@ -261,7 +261,7 @@ def test_inline_images_in_rendered_bodies_are_resized_on_vercel(monkeypatch, row
 def test_reading_time_comes_from_the_stored_word_count(monkeypatch, rows):
     html = article_with(monkeypatch, rows, body_html='<p>x</p>', word_count=1000)
 
-    assert '5 min read' in html
+    assert '5 min de leitura' in html
 
 
 TOC = [{'level': 2, 'id': f'section-{n}', 'text': f'Section {n}'} for n in range(3)]
@@ -271,7 +271,7 @@ def test_three_headings_get_a_table_of_contents(monkeypatch, rows):
     html = article_with(monkeypatch, rows, body_html='<p>x</p>', toc=TOC)
 
     assert '<details class="toc toc-collapsed">' in html
-    assert '<nav class="toc toc-side" aria-label="Contents">' in html
+    assert '<nav class="toc toc-side" aria-label="Sumário">' in html
     assert html.count('<a href="#section-1">Section 1</a>') == 2
 
 
@@ -303,7 +303,7 @@ def test_the_newest_article_has_no_next_and_the_oldest_no_previous(client):
 def test_an_unedited_article_does_not_claim_an_update(client):
     html = client.get('/articles/newest').text
 
-    assert 'Updated on' not in html
+    assert 'Atualizado em' not in html
     assert 'article:modified_time' not in html
 
 
@@ -312,7 +312,7 @@ def test_an_edited_article_shows_when(monkeypatch, rows):
         monkeypatch, rows, updated_at=datetime(2026, 11, 2, 12, 0, tzinfo=UTC)
     )
 
-    assert 'Updated on November 2, 2026' in html
+    assert 'Atualizado em 2 de novembro de 2026' in html
     assert 'article:modified_time" content="2026-11-02T12:00:00+00:00"' in html
 
 
@@ -323,7 +323,7 @@ def test_an_edit_on_the_day_of_publishing_is_not_worth_mentioning(monkeypatch, r
         monkeypatch, rows, updated_at=created.replace(hour=created.hour + 1)
     )
 
-    assert 'Updated on' not in html
+    assert 'Atualizado em' not in html
 
 
 def test_the_title_is_the_only_h1(client):
@@ -353,7 +353,7 @@ def test_article_list_has_a_search_form_that_works_without_javascript(client):
 def test_plain_list_has_chips_with_all_active_and_no_noindex(client):
     html = client.get('/articles').text
 
-    assert '<a class="tag-chip" href="/articles" aria-current="true">All</a>' in html
+    assert '<a class="tag-chip" href="/articles" aria-current="true">Todos</a>' in html
     assert (
         '<a class="tag-chip" href="/articles?tag=computer+science">Computer Science</a>'
     ) in html
@@ -365,7 +365,7 @@ def test_search_ranks_title_matches_first_with_a_count(searchable):
     html = create_app().test_client().get('/articles?q=middle').text
 
     assert searchable.searched == ('article', 'middle', None)
-    assert '1 article for “middle”' in html
+    assert '1 artigo para “middle”' in html
     assert '/articles/middle' in html
     assert '/articles/newest' not in html
 
@@ -392,13 +392,13 @@ def test_chips_keep_the_query_and_mark_the_active_tag(searchable):
     html = create_app().test_client().get('/articles?q=article&tag=physics').text
 
     assert searchable.searched == ('article', 'article', 'physics')
-    assert '<a class="tag-chip" href="/articles?q=article">All</a>' in html
+    assert '<a class="tag-chip" href="/articles?q=article">Todos</a>' in html
     assert (
         '<a class="tag-chip" href="/articles?q=article&amp;tag=physics" '
         'aria-current="true">Physics</a>'
     ) in html
     assert '<input type="hidden" name="tag" value="physics">' in html
-    assert '2 articles for “article” in Physics' in html
+    assert '2 artigos para “article” em Physics' in html
 
 
 def test_tag_alone_filters_the_list(client):
@@ -406,15 +406,15 @@ def test_tag_alone_filters_the_list(client):
 
     assert '/articles/oldest' in html
     assert '/articles/newest' not in html
-    assert '1 article in Computer Science' in html
+    assert '1 artigo em Computer Science' in html
 
 
 @pytest.mark.usefixtures('searchable')
 def test_no_results_offers_a_way_back():
     html = create_app().test_client().get('/articles?q=quantum').text
 
-    assert 'No articles match “quantum”.' in html
-    assert '<a class="search-clear" href="/articles">Clear search</a>' in html
+    assert 'Nenhum artigo encontrado para “quantum”.' in html
+    assert '<a class="search-clear" href="/articles">Limpar busca</a>' in html
 
 
 @pytest.mark.parametrize('q', ['', '   ', '\t'])
@@ -463,3 +463,38 @@ def test_search_pages_stay_cacheable_by_the_cdn(path):
     assert response.headers['Cache-Control'] == 'public, max-age=0, must-revalidate'
     assert 's-maxage=' in response.headers['Vercel-CDN-Cache-Control']
     assert response.headers['ETag']
+
+
+# Portuguese as the default language
+
+
+def test_pages_declare_portuguese(client):
+    html = client.get('/').text
+
+    assert '<html lang="pt-BR"' in html
+    assert '<meta property="og:locale" content="pt_BR">' in html
+
+
+def test_rss_declares_portuguese(client):
+    assert '<language>pt-br</language>' in client.get('/rss.xml').text
+
+
+def test_about_page_shows_the_photo_and_portuguese_copy(client):
+    html = client.get('/about').text
+
+    assert '<title>Sobre | João Vitor Witt</title>' in html
+    assert 'src="/img/about.jpg" alt="Foto de João Vitor Witt"' in html
+    assert '<h1 class="about-me-name">João Vitor Witt</h1>' in html
+    assert 'Baixar currículo' in html
+    assert 'pronounced' not in html
+
+
+def test_resume_link_is_not_nested_in_a_button(client):
+    html = client.get('/about').text
+
+    assert '<a href="/resume/Resume.pdf" class="download-resume-btn" download>' in html
+    assert '<button class="download-resume-btn">' not in html
+
+
+def test_site_preview_image_exists():
+    assert Path('public', settings.SITE_IMAGE.lstrip('/')).is_file()
