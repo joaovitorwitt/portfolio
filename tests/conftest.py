@@ -37,10 +37,17 @@ def make_content(slug: str, kind: str = 'article', **overrides) -> dict:
 
 
 class FakeRepository:
-    """Same interface as ContentRepository, backed by a list."""
+    """
+    Same interface as ContentRepository, backed by a list. A row with
+    `hidden: True` is left out of everything, as the real queries do.
+    """
 
     def __init__(self, rows: list[dict]):
-        self.rows = rows
+        self.all_rows = rows
+
+    @property
+    def rows(self) -> list[dict]:
+        return [row for row in self.all_rows if not row.get('hidden')]
 
     def search(self, kind=None, tag=None, limit=50, offset=0) -> list[dict]:
         rows = [

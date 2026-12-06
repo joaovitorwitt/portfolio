@@ -1,4 +1,5 @@
 {% extends 'admin/base.html' %}
+{% from 'admin/visibility.html' import visibility_button %}
 {% block title %}Articles{% endblock %}
 {% block content %}
   <div class="heading-row">
@@ -12,13 +13,17 @@
         <li>
           <a class="article-title" href="{{ url_for('admin.edit_article', article_id=article.id) }}">{{ article.title }}</a>
           <span class="muted">
-            {{ article.created_at | date }}
+            {% if article.hidden %}<span class="badge">Hidden</span> {% endif %}
+            {{- article.created_at | date }}
             {%- if article.updated_at != article.created_at %} · edited {{ article.updated_at | date }}{% endif %}
             {%- if article.tags %} · {{ article.tags | join(', ') }}{% endif %}
           </span>
           <span class="actions">
-            <a href="{{ url_for('pages.article', slug=article.slug) }}" target="_blank" rel="noopener">View</a>
+            {% if not article.hidden %}
+              <a href="{{ url_for('pages.article', slug=article.slug) }}" target="_blank" rel="noopener">View</a>
+            {% endif %}
             <a href="{{ url_for('admin.edit_article', article_id=article.id) }}">Edit</a>
+            {{ visibility_button(article, 'list', csrf_field, csrf_token) }}
             <a href="{{ url_for('admin.delete_article', article_id=article.id) }}">Delete</a>
           </span>
         </li>

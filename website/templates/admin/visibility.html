@@ -1,0 +1,12 @@
+{#- The Hide / Show button. `from` says which page to come back to. -#}
+{% macro visibility_button(article, from, csrf_field, csrf_token) -%}
+  <form method="post" action="{{ url_for('admin.set_visibility', article_id=article.id) }}" class="inline-form">
+    <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token() }}">
+    <input type="hidden" name="from" value="{{ from }}">
+    {% if article.hidden %}
+      <button type="submit" name="action" value="show" class="link-button">Show on the site</button>
+    {% else %}
+      <button type="submit" name="action" value="hide" class="link-button">Hide from the site</button>
+    {% endif %}
+  </form>
+{%- endmacro %}

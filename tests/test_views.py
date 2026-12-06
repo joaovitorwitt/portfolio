@@ -498,3 +498,43 @@ def test_resume_link_is_not_nested_in_a_button(client):
 
 def test_site_preview_image_exists():
     assert Path('public', settings.SITE_IMAGE.lstrip('/')).is_file()
+
+
+@pytest.fixture
+def hidden(rows):
+    """Hides the middle article, which shares its tag with the newest."""
+    rows[1]['hidden'] = True
+    rows[1]['tags'] = ['physics', 'secret tag']
+    return rows[1]
+
+
+def test_a_hidden_article_is_a_404(client, hidden):
+    assert client.get(f'/articles/{hidden["slug"]}').status_code == 404
+
+
+@pytest.mark.parametrize(
+    'path',
+    ['/', '/articles', '/articles?tag=physics', '/articles?q=middle', '/rss.xml'],
+)
+def test_a_hidden_article_is_left_out_of_lists_search_and_feeds(client, hidden, path):
+    text = client.get(path).text
+
+    assert hidden['title'] not in text
+    assert f'/articles/{hidden["slug"]}' not in text
+
+
+def test_a_hidden_article_is_left_out_of_the_sitemap(client, hidden):
+    assert f'/articles/{hidden["slug"]}' not in client.get('/sitemap.xml').text
+
+
+def test_a_tag_used_only_by_hidden_articles_disappears(client, hidden):
+    assert hidden['tags'][1] not in client.get('/articles').text
+
+
+def test_neighbours_skip_a_hidden_article(client, hidden):
+    newest = client.get('/articles/newest').text
+    oldest = client.get('/articles/oldest').text
+
+    assert hidden['title'] not in newest
+    assert '/articles/oldest' in newest
+    assert '/articles/newest' in oldest

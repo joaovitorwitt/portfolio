@@ -32,7 +32,7 @@ class FakeConnection:
         self.rows = rows
         self.calls = []
 
-    def execute(self, query, params):
+    def execute(self, query, params=None):
         self.calls.append((query, params))
         return FakeResult(self.rows)
 
@@ -53,11 +53,11 @@ def connection(monkeypatch):
     return fake
 
 
-def test_search_without_filters_has_no_where_clause(connection):
+def test_search_without_filters_still_leaves_hidden_rows_out(connection):
     ContentRepository().search()
 
     query, params = connection.calls[0]
-    assert 'WHERE' not in query
+    assert 'WHERE NOT hidden ORDER BY' in query
     assert query.endswith('ORDER BY created_at DESC LIMIT %s OFFSET %s')
     assert params == [50, 0]
 
@@ -66,7 +66,7 @@ def test_search_combines_kind_and_tag(connection):
     ContentRepository().search(kind='article', tag='physics', limit=3, offset=6)
 
     query, params = connection.calls[0]
-    assert 'WHERE kind = %s AND %s = ANY(tags)' in query
+    assert 'WHERE NOT hidden AND kind = %s AND %s = ANY(tags)' in query
     assert params == ['article', 'physics', 3, 6]
 
 
@@ -198,7 +198,9 @@ def test_search_text_combines_with_a_tag(sequenced):
     ContentRepository().search_text('article', 'newton', tag='physics')
 
     query, params = fake.calls[0]
-    assert 'kind = %(kind)s AND %(tag)s = ANY(tags) AND search @@' in query
+    assert (
+        'kind = %(kind)s AND NOT hidden AND %(tag)s = ANY(tags) AND search @@' in query
+    )
     assert params['tag'] == 'physics'
 
 
@@ -235,6 +237,33 @@ def test_search_text_binds_every_value(sequenced, hostile):
         assert 'DROP TABLE' not in query
         assert params['query'] == hostile
         assert params['tag'] == hostile
+
+
+def every_public_query(repository: ContentRepository) -> None:
+    repository.search()
+    repository.search(kind='article', tag='physics')
+    repository.tags('article')
+    repository.get_by_slug('article', 's')
+    repository.adjacent('article', datetime(2024, 1, 1, tzinfo=UTC))
+
+
+def test_every_public_query_leaves_hidden_rows_out(connection):
+    connection.rows = [{'tag': 'physics', 'slug': 'found'}]
+    every_public_query(ContentRepository())
+
+    assert len(connection.calls) == 6
+    for query, _params in connection.calls:
+        assert 'NOT hidden' in query
+
+
+def test_both_search_queries_leave_hidden_rows_out(sequenced):
+    fake = sequenced([], [])
+
+    ContentRepository().search_text('article', 'kinmatics')
+
+    assert len(fake.calls) == 2
+    for query, _params in fake.calls:
+        assert 'NOT hidden' in query
 
 
 def test_tags_are_distinct_and_sorted_in_sql(connection):
@@ -349,6 +378,23 @@ def test_admin_values_never_reach_the_statement_text(connection):
 
     for query, _ in connection.calls:
         assert 'DROP TABLE' not in query
+
+
+def test_hiding_only_touches_articles_and_never_updated_at(connection):
+    ArticleAdmin().set_hidden(9, True)
+
+    query, params = connection.calls[0]
+    assert query == "UPDATE content SET hidden = %s WHERE kind = 'article' AND id = %s"
+    assert params == (True, 9)
+
+
+def test_admin_reads_include_hidden_rows_and_say_which(connection):
+    ArticleAdmin().rows()
+    ArticleAdmin().get(9)
+
+    for query, _params in connection.calls:
+        assert 'hidden' in query
+        assert 'NOT hidden' not in query
 
 
 def test_delete_only_touches_articles(connection):

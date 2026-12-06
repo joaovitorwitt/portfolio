@@ -1,13 +1,20 @@
 {% extends 'admin/base.html' %}
+{% from 'admin/visibility.html' import visibility_button %}
 {% set editing = article is not none %}
 {% block title %}{{ 'Edit' if editing else 'New article' }}{% endblock %}
 {% block content %}
   <div class="heading-row">
     <h1>{{ 'Edit "' ~ article.title ~ '"' if editing else 'New article' }}</h1>
-    {% if editing %}
+    {% if editing and not article.hidden %}
       <a href="{{ url_for('pages.article', slug=article.slug) }}" target="_blank" rel="noopener">View on the site</a>
     {% endif %}
   </div>
+
+  {% if editing and article.hidden %}
+    <p class="notice notice-warning">
+      Hidden: this article isn't on the site, and its address answers "not found".
+    </p>
+  {% endif %}
 
   {% if errors %}
     <div class="notice notice-error" role="alert">
@@ -70,7 +77,10 @@
   </form>
 
   {% if editing %}
-    <p><a class="danger" href="{{ url_for('admin.delete_article', article_id=article.id) }}">Delete this article</a></p>
+    <div class="button-row">
+      {{ visibility_button(article, 'edit', csrf_field, csrf_token) }}
+      <a class="danger" href="{{ url_for('admin.delete_article', article_id=article.id) }}">Delete this article</a>
+    </div>
   {% endif %}
 {% endblock %}
 

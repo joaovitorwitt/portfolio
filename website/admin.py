@@ -1,6 +1,6 @@
 """
-The admin area under /admin: sign in, then publish, edit and delete articles by
-uploading their Markdown file and images. create_app() marks every response
+The admin area under /admin: sign in, then publish, edit, hide and delete
+articles by uploading their Markdown file and images. create_app() marks every response
 here private and no-store.
 """
 
@@ -143,6 +143,33 @@ def edit_article(article_id: int):
         return save_article(existing)
 
     return render_form(existing, values_of(existing), [])
+
+
+@bp.route('/articles/<int:article_id>/visibility', methods=['POST'])
+@auth.login_required
+def set_visibility(article_id: int):
+    """
+    Hides an article from the site, or shows it again. The form says which, so
+    sending it twice leaves the article as asked rather than flipping it back.
+    """
+    existing = articles.get(article_id)
+    if existing is None:
+        abort(404)
+
+    action = request.form.get('action')
+    if action not in ('hide', 'show'):
+        abort(400, 'Choose whether to hide or show the article.')
+
+    articles.set_hidden(article_id, action == 'hide')
+    if action == 'hide':
+        clear_site_cache(f'Hid "{existing["title"]}".')
+    else:
+        clear_site_cache(f'"{existing["title"]}" is visible again.')
+
+    # Back to the page the button was on: the edit page or the list.
+    if request.form.get('from') == 'edit':
+        return redirect(url_for('admin.edit_article', article_id=article_id))
+    return redirect(url_for('admin.index'))
 
 
 @bp.route('/articles/<int:article_id>/delete', methods=['GET', 'POST'])

@@ -36,6 +36,9 @@ CONTENT_COLUMNS = (
 
 _SELECT = f'SELECT {", ".join(CONTENT_COLUMNS)} FROM content'
 
+# Every public query carries this: a hidden row stays in the table, off the site.
+VISIBLE = 'NOT hidden'
+
 # One fragment of about 15 to 30 words around the best match.
 _HEADLINE_OPTIONS = (
     'MaxFragments=1,MaxWords=30,MinWords=15,'
@@ -100,6 +103,7 @@ class ContentRepository:
     """
     Read-only access to the `content` table. Every value reaching SQL goes
     through a bound parameter; nothing is interpolated into the statement.
+    Hidden rows are left out of everything here.
     """
 
     def search(
@@ -109,7 +113,7 @@ class ContentRepository:
         limit: int = 50,
         offset: int = 0,
     ) -> list[dict]:
-        clauses = []
+        clauses = [VISIBLE]
         params: list = []
 
         if kind is not None:
@@ -120,7 +124,7 @@ class ContentRepository:
             clauses.append('%s = ANY(tags)')
             params.append(tag)
 
-        where = f' WHERE {" AND ".join(clauses)}' if clauses else ''
+        where = f' WHERE {" AND ".join(clauses)}'
 
         # Ordering in SQL rather than in Python; the index on
         # (kind, created_at desc) serves this directly.
@@ -174,14 +178,14 @@ class ContentRepository:
                 ts_headline('english', coalesce(body_text, ''), q.tsquery, %(options)s)
                     AS snippet
             FROM content, q
-            WHERE kind = %(kind)s{tag_clause} AND search @@ q.tsquery
+            WHERE kind = %(kind)s AND {VISIBLE}{tag_clause} AND search @@ q.tsquery
             ORDER BY ts_rank_cd(search, q.tsquery) DESC, created_at DESC
             LIMIT %(limit)s OFFSET %(offset)s
         """
         lookalikes = f"""
             SELECT {columns}, NULL AS snippet
             FROM content
-            WHERE kind = %(kind)s{tag_clause}
+            WHERE kind = %(kind)s AND {VISIBLE}{tag_clause}
                 AND extensions.word_similarity(%(query)s, title) > %(threshold)s
             ORDER BY extensions.word_similarity(%(query)s, title) DESC, created_at DESC
             LIMIT %(limit)s OFFSET %(offset)s
@@ -197,15 +201,15 @@ class ContentRepository:
     def tags(self, kind: str) -> list[str]:
         """Every tag in use for this kind, alphabetically."""
         query = (
-            'SELECT DISTINCT unnest(tags) AS tag FROM content WHERE kind = %s '
-            'ORDER BY tag'
+            'SELECT DISTINCT unnest(tags) AS tag FROM content '
+            f'WHERE kind = %s AND {VISIBLE} ORDER BY tag'
         )
 
         with get_pool().connection() as conn:
             return [row['tag'] for row in conn.execute(query, (kind,)).fetchall()]
 
     def get_by_slug(self, kind: str, slug: str) -> dict | None:
-        query = f'{_SELECT} WHERE kind = %s AND slug = %s'
+        query = f'{_SELECT} WHERE kind = %s AND slug = %s AND {VISIBLE}'
 
         with get_pool().connection() as conn:
             row = conn.execute(query, (kind, slug)).fetchone()
@@ -215,7 +219,8 @@ class ContentRepository:
     def adjacent(self, kind: str, created_at: datetime) -> dict:
         """The items published just before and just after the given date."""
         query = (
-            'SELECT slug, title FROM content WHERE kind = %s AND created_at {} %s '
+            'SELECT slug, title FROM content '
+            f'WHERE kind = %s AND {VISIBLE} AND created_at {{}} %s '
             'ORDER BY created_at {} LIMIT 1'
         )
 
@@ -431,7 +436,7 @@ ARTICLE_WRITE_COLUMNS = (
 
 _ADMIN_ARTICLE_COLUMNS = (
     'id, slug, title, description, tags, image_url, image_width, image_height, '
-    'body_md, created_at, updated_at'
+    'body_md, hidden, created_at, updated_at'
 )
 
 
@@ -447,7 +452,7 @@ class ArticleAdmin:
 
     def rows(self) -> list[dict]:
         query = (
-            'SELECT id, slug, title, tags, created_at, updated_at FROM content '
+            'SELECT id, slug, title, tags, hidden, created_at, updated_at FROM content '
             "WHERE kind = 'article' ORDER BY created_at DESC"
         )
 
@@ -495,6 +500,13 @@ class ArticleAdmin:
 
         with get_pool().connection() as conn:
             conn.execute(query, _article_params(fields) | {'id': article_id})
+
+    def set_hidden(self, article_id: int, hidden: bool) -> None:
+        """Hiding or showing isn't an edit, so updated_at stays as it is."""
+        query = "UPDATE content SET hidden = %s WHERE kind = 'article' AND id = %s"
+
+        with get_pool().connection() as conn:
+            conn.execute(query, (hidden, article_id))
 
     def delete(self, article_id: int) -> None:
         query = "DELETE FROM content WHERE kind = 'article' AND id = %s"
