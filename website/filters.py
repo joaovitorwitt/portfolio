@@ -31,6 +31,9 @@ _OPTIMIZABLE = re.compile(
     r'^(https://[a-z0-9]+\.public\.blob\.vercel-storage\.com/|/img/)'
 )
 
+# The optimizer refuses SVG, and a vector image is sharp at any size anyway.
+_VECTOR = re.compile(r'\.svg(?:[?#]|$)', re.IGNORECASE)
+
 
 def format_date(value: datetime) -> str:
     """
@@ -56,7 +59,12 @@ def _optimizable(url: str | None) -> bool:
     /_vercel/image only exists on Vercel, and refuses hosts vercel.json doesn't
     allow, so anything else has to be served from where it already is.
     """
-    return bool(settings.ON_VERCEL and url and _OPTIMIZABLE.match(url))
+    return bool(
+        settings.ON_VERCEL
+        and url
+        and _OPTIMIZABLE.match(url)
+        and not _VECTOR.search(url)
+    )
 
 
 def img_url(url: str | None, width: int) -> str | None:
