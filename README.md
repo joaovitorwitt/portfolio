@@ -127,6 +127,11 @@ ready, upload its `artigo.md` together with the files from its `imagens/` folder
   `pronto`, a description over 160 characters, an equation that didn't convert.
 - **Limit:** Vercel refuses requests over 4.5 MB. Save with fewer images and add
   the rest through Edit.
+- **Hiding:** "Hide from the site" takes an article off every public page
+  (lists, search, tags, previous/next, RSS, sitemap) and its address answers
+  404, while the row stays in the database. "Show on the site" brings it back.
+  Hiding isn't an edit, so `updated_at` doesn't change, and the slug stays
+  taken. It needs the `hidden` column from migration `007`.
 
 Signing in uses the `admin_users` table (migration `006`): a username and a
 scrypt password hash. Five wrong passwords lock the account for 15 minutes,
