@@ -1,12 +1,12 @@
 import io
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, time
 
 import pytest
 from PIL import Image
 
 from website import publish
 from website.markdown import render
-from website.publish import StoredImage, Upload
+from website.publish import PublishDate, StoredImage, Upload
 
 BLOB = 'https://store1.public.blob.vercel-storage.com'
 
@@ -74,16 +74,101 @@ def test_tags_are_lowercase_without_repeats(value, expected):
 
 
 def test_dates_parse_with_or_without_quotes():
-    assert publish.parse_date('"2026-11-02"') == date(2026, 11, 2)
-    assert publish.parse_date('2026-11-02') == date(2026, 11, 2)
+    assert publish.parse_date('"2026-11-02"') == PublishDate(date(2026, 11, 2))
+    assert publish.parse_date('2026-11-02') == PublishDate(date(2026, 11, 2))
     assert publish.parse_date('""') is None
     assert publish.parse_date('2 de novembro') is None
 
 
-def test_publish_time_is_midday_utc():
-    assert publish.publish_datetime(date(2026, 11, 2)) == datetime(
+@pytest.mark.parametrize(
+    'value',
+    [
+        '2026-12-20 18:00',
+        '"2026-12-20 18:00"',
+        '2026-12-20T18:00',
+        '2026-12-20T18:00:59',
+    ],
+)
+def test_dates_may_carry_a_time(value):
+    assert publish.parse_date(value) == PublishDate(date(2026, 12, 20), time(18, 0))
+
+
+def test_a_time_with_an_offset_is_read_in_brasilia():
+    assert publish.parse_date('2026-12-20T21:00+00:00') == PublishDate(
+        date(2026, 12, 20), time(18, 0)
+    )
+
+
+@pytest.mark.parametrize('value', ['2026-12-20 25:00', '2026-02-30', '2026-12-20 18h'])
+def test_impossible_dates_are_refused(value):
+    assert publish.parse_date(value) is None
+
+
+# 07:00 in Brasília, two hours before a date-only article would go out.
+EARLY = datetime(2026, 12, 6, 10, tzinfo=UTC)
+
+
+def test_a_time_is_brasilia_time():
+    when = PublishDate(date(2026, 12, 20), time(22, 30))
+    assert publish.publish_datetime(when, EARLY) == datetime(
+        2026, 12, 21, 1, 30, tzinfo=UTC
+    )
+
+
+def test_a_future_day_alone_goes_out_at_midday_utc():
+    when = PublishDate(date(2026, 12, 7))
+    assert publish.publish_datetime(when, EARLY) == datetime(
+        2026, 12, 7, 12, tzinfo=UTC
+    )
+
+
+def test_a_past_day_alone_is_midday_utc():
+    when = PublishDate(date(2026, 11, 2))
+    assert publish.publish_datetime(when, EARLY) == datetime(
         2026, 11, 2, 12, tzinfo=UTC
     )
+
+
+def test_today_alone_before_midday_utc_is_now_not_later():
+    when = PublishDate(date(2026, 12, 6))
+    assert publish.publish_datetime(when, EARLY) == EARLY
+
+
+def test_today_alone_after_midday_utc_is_midday():
+    later = datetime(2026, 12, 6, 18, tzinfo=UTC)
+    when = PublishDate(date(2026, 12, 6))
+    assert publish.publish_datetime(when, later) == datetime(
+        2026, 12, 6, 12, tzinfo=UTC
+    )
+
+
+def test_today_is_the_day_in_brasilia():
+    # 22:00 on the 6th in Brasília is already the 7th in UTC, and the 7th is
+    # still ahead in Brasília: it goes out the next morning.
+    late = datetime(2026, 12, 7, 1, tzinfo=UTC)
+    when = PublishDate(date(2026, 12, 7))
+    assert publish.publish_datetime(when, late) == datetime(2026, 12, 7, 12, tzinfo=UTC)
+
+
+def test_same_publish_date_compares_to_the_minute_or_the_day():
+    stored = datetime(2026, 12, 20, 21, 0, 41, tzinfo=UTC)  # 18:00:41 in Brasília
+
+    assert publish.same_publish_date(PublishDate(date(2026, 12, 20), time(18)), stored)
+    assert publish.same_publish_date(PublishDate(date(2026, 12, 20)), stored)
+    assert not publish.same_publish_date(
+        PublishDate(date(2026, 12, 20), time(18, 1)), stored
+    )
+    assert not publish.same_publish_date(PublishDate(date(2026, 12, 21)), stored)
+
+
+def test_form_datetime_is_brasilia_to_the_minute():
+    stored = datetime(2026, 12, 21, 1, 30, 12, tzinfo=UTC)
+    assert publish.form_datetime(stored) == '2026-12-20T22:30'
+
+
+def test_format_publish_time():
+    stored = datetime(2026, 12, 21, 1, 30, tzinfo=UTC)
+    assert publish.format_publish_time(stored) == '20 Dec 2026 at 22:30'
 
 
 @pytest.mark.parametrize(

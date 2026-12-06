@@ -11,6 +11,8 @@ from website.search import MARK_END, MARK_START
 SITE_URL = 'https://site.test'
 BLOB_URL = 'https://store1.public.blob.vercel-storage.com'
 CREATED_AT = datetime(2024, 10, 12, 15, 30, tzinfo=UTC)
+# What the fakes take as the current time.
+NOW = datetime(2026, 12, 6, 15, tzinfo=UTC)
 
 
 def make_content(slug: str, kind: str = 'article', **overrides) -> dict:
@@ -39,15 +41,21 @@ def make_content(slug: str, kind: str = 'article', **overrides) -> dict:
 class FakeRepository:
     """
     Same interface as ContentRepository, backed by a list. A row with
-    `hidden: True` is left out of everything, as the real queries do.
+    `hidden: True`, or dated after `now`, is left out of everything, as the real
+    queries do.
     """
 
-    def __init__(self, rows: list[dict]):
+    def __init__(self, rows: list[dict], now: datetime = NOW):
         self.all_rows = rows
+        self.now = now
 
     @property
     def rows(self) -> list[dict]:
-        return [row for row in self.all_rows if not row.get('hidden')]
+        return [
+            row
+            for row in self.all_rows
+            if not row.get('hidden') and row['created_at'] <= self.now
+        ]
 
     def search(self, kind=None, tag=None, limit=50, offset=0) -> list[dict]:
         rows = [

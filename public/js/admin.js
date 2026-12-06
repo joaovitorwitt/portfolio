@@ -105,8 +105,14 @@
       set(title, unquote(fields.titulo || ''));
       set(description, unquote(fields.descricao || ''));
       set(field('tags'), tagsOf(fields.tags || ''));
-      if (/^\d{4}-\d{2}-\d{2}$/.test(unquote(fields.data || ''))) {
-        field('date').value = unquote(fields.data);
+      // A date with a time fills the field. A date alone empties it, so the
+      // server applies its rule for a day without a time.
+      var data = unquote(fields.data || '');
+      var moment = /^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2})/.exec(data);
+      if (moment) {
+        field('date').value = moment[1] + 'T' + moment[2];
+      } else if (/^\d{4}-\d{2}-\d{2}$/.test(data)) {
+        field('date').value = '';
       }
       if (!slug.value && title.value) slug.value = slugify(title.value);
       referenced = referencedImages(text);

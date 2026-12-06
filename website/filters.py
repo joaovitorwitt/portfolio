@@ -1,7 +1,7 @@
 import html
 import math
 import re
-from datetime import UTC, datetime
+from datetime import datetime
 from urllib.parse import quote
 
 import settings
@@ -55,10 +55,10 @@ MONTHS = (
 
 def format_date(value: datetime) -> str:
     """
-    '12 de outubro de 2024'. The stored timestamps are wall-clock times recorded
-    as UTC, so formatting in UTC keeps the date identical to what was written.
+    '12 de outubro de 2024', in Brasília time: an article published at 22:00
+    there is already the next day in UTC.
     """
-    value = value.astimezone(UTC)
+    value = value.astimezone(settings.SITE_TIMEZONE)
     return f'{value.day} de {MONTHS[value.month - 1]} de {value.year}'
 
 

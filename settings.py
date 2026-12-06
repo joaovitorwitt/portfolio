@@ -1,4 +1,5 @@
 import os
+from zoneinfo import ZoneInfo
 
 from dotenv import load_dotenv
 
@@ -60,6 +61,11 @@ SITE_KEYWORDS = (
     'Conceitos Matemáticos',
     'Conteúdo Educacional',
 )
+
+# Publish times are typed in the admin and shown on the site in this zone, and
+# stored in UTC. Brazil has had no daylight saving since 2019, but the zone keeps
+# that right if it comes back.
+SITE_TIMEZONE = ZoneInfo('America/Sao_Paulo')
 
 # Fallback preview image for link unfurls on pages without their own.
 SITE_IMAGE = '/img/about.jpg'

@@ -36,8 +36,10 @@ CONTENT_COLUMNS = (
 
 _SELECT = f'SELECT {", ".join(CONTENT_COLUMNS)} FROM content'
 
-# Every public query carries this: a hidden row stays in the table, off the site.
-VISIBLE = 'NOT hidden'
+# Every public query carries this. A hidden row stays in the table, off the site,
+# and a row dated in the future is scheduled: it appears by itself once its time
+# comes, because the check runs on every request rather than at a set moment.
+VISIBLE = 'NOT hidden AND created_at <= now()'
 
 # One fragment of about 15 to 30 words around the best match.
 _HEADLINE_OPTIONS = (
@@ -103,7 +105,7 @@ class ContentRepository:
     """
     Read-only access to the `content` table. Every value reaching SQL goes
     through a bound parameter; nothing is interpolated into the statement.
-    Hidden rows are left out of everything here.
+    Hidden and scheduled rows are left out of everything here.
     """
 
     def search(
@@ -493,8 +495,11 @@ class ArticleAdmin:
         assignments = ', '.join(
             f'{column} = %({column})s' for column in ARTICLE_WRITE_COLUMNS
         )
+        # An edit made before a scheduled article goes live isn't an update
+        # to what readers saw, so it never dates updated_at before created_at.
         query = (
-            f'UPDATE content SET {assignments}, updated_at = now() '
+            f'UPDATE content SET {assignments}, '
+            'updated_at = greatest(now(), %(created_at)s) '
             "WHERE kind = 'article' AND id = %(id)s"
         )
 

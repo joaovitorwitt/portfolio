@@ -132,6 +132,23 @@ ready, upload its `artigo.md` together with the files from its `imagens/` folder
   404, while the row stays in the database. "Show on the site" brings it back.
   Hiding isn't an edit, so `updated_at` doesn't change, and the slug stays
   taken. It needs the `hidden` column from migration `007`.
+- **Scheduling:** the publish date is the article's `created_at`, and an
+  article dated in the future stays off every public page, as a hidden one does,
+  until that moment. It then appears by itself: public queries check
+  `created_at <= now()` on every request, so nothing runs at the publish time.
+  Dates and times are typed and shown in Brasília time (`SITE_TIMEZONE`) and
+  stored in UTC.
+  - The form takes a date and time; front matter takes `data: 2026-12-20` or
+    `data: "2026-12-20 18:00"`.
+  - A date without a time goes out at 09:00 Brasília (12:00 UTC) when it's still
+    ahead. When it's today or earlier, the time is never later than now, so
+    today's date before 09:00 publishes at once. No date at all means now.
+  - To publish early, set the date to now or earlier and save.
+  - An edit before the publish time doesn't make the article read as updated:
+    `updated_at` never goes below `created_at`.
+  - The first visitor after the publish time may still get the cached home
+    page, list or RSS while Vercel refreshes it (`stale-while-revalidate`). The
+    article's own address works at once, because a 404 is never cached.
 
 Signing in uses the `admin_users` table (migration `006`): a username and a
 scrypt password hash. Five wrong passwords lock the account for 15 minutes,

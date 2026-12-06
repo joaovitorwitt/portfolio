@@ -16,6 +16,8 @@
   --warn-fg: #92400e;
   --error-bg: #fef2f2;
   --error-fg: #991b1b;
+  --info-bg: #eff6ff;
+  --info-fg: #1e40af;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -34,6 +36,8 @@
     --warn-fg: #fcd34d;
     --error-bg: #2d0a0a;
     --error-fg: #fca5a5;
+    --info-bg: #0b1a33;
+    --info-fg: #93c5fd;
   }
 }
 
@@ -148,6 +152,7 @@ button, .button {
 .notice-success { background: var(--ok-bg); color: var(--ok-fg); }
 .notice-warning { background: var(--warn-bg); color: var(--warn-fg); }
 .notice-error { background: var(--error-bg); color: var(--error-fg); }
+.notice-info { background: var(--info-bg); color: var(--info-fg); }
 
 .article-list { list-style: none; margin: 0; padding: 0; }
 
@@ -176,6 +181,7 @@ button, .button {
   font-weight: 600;
   vertical-align: middle;
 }
+.badge-scheduled { background: var(--info-bg); color: var(--info-fg); }
 
 .cover-preview {
   display: block;

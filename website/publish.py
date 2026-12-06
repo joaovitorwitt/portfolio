@@ -24,6 +24,7 @@ from urllib.parse import unquote
 
 from PIL import Image, UnidentifiedImageError
 
+import settings
 from website.markdown import MATH_ERROR_CLASS, render
 
 FRONT_MATTER = re.compile(r'\A---[ \t]*\n(.*?)\n---[ \t]*(?:\n|\Z)', re.S)
@@ -149,16 +150,73 @@ def parse_tags(value: str) -> list[str]:
     return tags
 
 
-def parse_date(value: str) -> date | None:
+class PublishDate(NamedTuple):
+    day: date
+    # Brasília time, to the minute. None when only the day was given.
+    at: time | None = None
+
+
+def parse_date(value: str) -> PublishDate | None:
+    """
+    '2026-12-20', or with a time in Brasília: '2026-12-20 18:00' from front
+    matter, '2026-12-20T18:00' from the form.
+    """
+    text = _unquote(value)
     try:
-        return date.fromisoformat(_unquote(value))
+        return PublishDate(date.fromisoformat(text))
+    except ValueError:
+        pass
+
+    try:
+        moment = datetime.fromisoformat(text)
     except ValueError:
         return None
 
+    if moment.tzinfo is not None:
+        moment = moment.astimezone(settings.SITE_TIMEZONE)
 
-def publish_datetime(day: date) -> datetime:
-    """Midday UTC, so the date reads the same in Brazil and in Europe."""
-    return datetime.combine(day, time(12), UTC)
+    return PublishDate(moment.date(), moment.time().replace(second=0, microsecond=0))
+
+
+def publish_datetime(when: PublishDate, now: datetime) -> datetime:
+    """
+    When the article goes live, in UTC. A time is read in Brasília. A day alone
+    is midday UTC (09:00 in Brasília, the same date in Europe) when it's still
+    ahead, and never later than now when it's today or earlier: saving with
+    today's date before 09:00 publishes at once instead of scheduling it.
+    """
+    if when.at is not None:
+        local = datetime.combine(when.day, when.at, settings.SITE_TIMEZONE)
+        return local.astimezone(UTC)
+
+    midday = datetime.combine(when.day, time(12), UTC)
+    if when.day > now.astimezone(settings.SITE_TIMEZONE).date():
+        return midday
+
+    return min(midday, now.replace(microsecond=0))
+
+
+def same_publish_date(when: PublishDate, published: datetime) -> bool:
+    """
+    Whether `when` names the stored time, to the minute, or its day when no time
+    is given. Re-saving then keeps the exact time, and with it the order.
+    """
+    local = published.astimezone(settings.SITE_TIMEZONE)
+    if when.at is None:
+        return local.date() == when.day
+
+    return (local.date(), local.time().replace(second=0, microsecond=0)) == when
+
+
+def form_datetime(value: datetime) -> str:
+    """'2026-12-20T18:00' in Brasília, what <input type="datetime-local"> takes."""
+    return value.astimezone(settings.SITE_TIMEZONE).strftime('%Y-%m-%dT%H:%M')
+
+
+def format_publish_time(value: datetime) -> str:
+    """'20 Dec 2026 at 18:00' in Brasília, for the admin."""
+    local = value.astimezone(settings.SITE_TIMEZONE)
+    return f'{local.day} {local:%b %Y} at {local:%H:%M}'
 
 
 def slugify(text: str) -> str:

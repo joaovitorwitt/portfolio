@@ -53,11 +53,13 @@ def connection(monkeypatch):
     return fake
 
 
-def test_search_without_filters_still_leaves_hidden_rows_out(connection):
+def test_search_without_filters_still_leaves_hidden_and_scheduled_rows_out(
+    connection,
+):
     ContentRepository().search()
 
     query, params = connection.calls[0]
-    assert 'WHERE NOT hidden ORDER BY' in query
+    assert 'WHERE NOT hidden AND created_at <= now() ORDER BY' in query
     assert query.endswith('ORDER BY created_at DESC LIMIT %s OFFSET %s')
     assert params == [50, 0]
 
@@ -66,7 +68,10 @@ def test_search_combines_kind_and_tag(connection):
     ContentRepository().search(kind='article', tag='physics', limit=3, offset=6)
 
     query, params = connection.calls[0]
-    assert 'WHERE NOT hidden AND kind = %s AND %s = ANY(tags)' in query
+    assert (
+        'WHERE NOT hidden AND created_at <= now() AND kind = %s AND %s = ANY(tags)'
+        in query
+    )
     assert params == ['article', 'physics', 3, 6]
 
 
@@ -199,7 +204,8 @@ def test_search_text_combines_with_a_tag(sequenced):
 
     query, params = fake.calls[0]
     assert (
-        'kind = %(kind)s AND NOT hidden AND %(tag)s = ANY(tags) AND search @@' in query
+        'kind = %(kind)s AND NOT hidden AND created_at <= now() '
+        'AND %(tag)s = ANY(tags) AND search @@' in query
     )
     assert params['tag'] == 'physics'
 
@@ -247,23 +253,23 @@ def every_public_query(repository: ContentRepository) -> None:
     repository.adjacent('article', datetime(2024, 1, 1, tzinfo=UTC))
 
 
-def test_every_public_query_leaves_hidden_rows_out(connection):
+def test_every_public_query_leaves_hidden_and_scheduled_rows_out(connection):
     connection.rows = [{'tag': 'physics', 'slug': 'found'}]
     every_public_query(ContentRepository())
 
     assert len(connection.calls) == 6
     for query, _params in connection.calls:
-        assert 'NOT hidden' in query
+        assert 'NOT hidden AND created_at <= now()' in query
 
 
-def test_both_search_queries_leave_hidden_rows_out(sequenced):
+def test_both_search_queries_leave_hidden_and_scheduled_rows_out(sequenced):
     fake = sequenced([], [])
 
     ContentRepository().search_text('article', 'kinmatics')
 
     assert len(fake.calls) == 2
     for query, _params in fake.calls:
-        assert 'NOT hidden' in query
+        assert 'NOT hidden AND created_at <= now()' in query
 
 
 def test_tags_are_distinct_and_sorted_in_sql(connection):
@@ -341,12 +347,12 @@ def test_create_writes_the_render_but_never_search_or_content(connection):
     assert params['toc'].obj == [{'id': 'a', 'text': 'A', 'level': 2}]
 
 
-def test_update_sets_updated_at_and_stays_on_articles(connection):
+def test_update_never_dates_updated_at_before_publishing(connection):
     ArticleAdmin().update(4, article_fields())
 
     query, params = connection.calls[0]
     assert 'body_text = %(body_text)s' in query
-    assert 'updated_at = now()' in query
+    assert 'updated_at = greatest(now(), %(created_at)s)' in query
     assert "WHERE kind = 'article' AND id = %(id)s" in query
     assert ' search ' not in query
     assert params['id'] == 4

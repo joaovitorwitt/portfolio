@@ -40,6 +40,11 @@ check `git log` and merged PRs for what earlier features changed.
 The owner often works from a phone: batch questions, keep them answerable in one
 line, and list anything that needs the desktop up front.
 
+## Commits and PRs
+
+- Commits are authored by the owner alone: no `Co-Authored-By` trailer, and no
+  other line crediting Claude, in commit messages.
+
 ## Conventions
 
 - Migrations are numbered and additive: `003` images, `004` Markdown, `005`
