@@ -8,9 +8,9 @@
   if (!button || !feedback) return;
 
   var STATES = {
-    idle: { label: 'Copy link', message: '' },
-    copied: { label: 'Link copied', message: 'Copied!' },
-    error: { label: "Couldn't copy link", message: "Couldn't copy — try again" },
+    idle: { label: 'Copiar link', message: '' },
+    copied: { label: 'Link copiado', message: 'Copiado!' },
+    error: { label: 'Não foi possível copiar o link', message: 'Não foi possível copiar. Tente de novo.' },
   };
   var resetTimer = null;
 

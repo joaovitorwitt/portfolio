@@ -4,14 +4,14 @@
     <a href="/" class="logo">João.</a>
 
     <div class="navbar-buttons">
-      <button type="button" class="button icon-button menu-toggle-button" aria-label="Toggle menu" aria-expanded="false" aria-controls="site-menu">
+      <button type="button" class="button icon-button menu-toggle-button" aria-label="Abrir ou fechar o menu" aria-expanded="false" aria-controls="site-menu">
         {{ icon('bars', class='open-icon', style='font-size: 2.4rem; margin: auto') }}
         {{ icon('xmark', class='close-icon', style='font-size: 2.4rem; margin: auto') }}
       </button>
 
       {#- Both icons are rendered; site.css shows the one for the current
           data-theme, so the right icon is there from the first paint. #}
-      <button type="button" class="button icon-button theme-toggle-button" aria-label="Toggle dark mode">
+      <button type="button" class="button icon-button theme-toggle-button" aria-label="Alternar modo escuro">
         {{ icon('moon', style='font-size: 2.4rem; margin: auto') }}
         {{ icon('sun', style='font-size: 2.4rem; margin: auto') }}
       </button>
@@ -20,15 +20,15 @@
     <div class="menu" id="site-menu">
       <ul class="list">
         <li class="list-item">
-          <a href="/about" class="list-link"><span>01</span> About</a>
+          <a href="/about" class="list-link"><span>01</span> Sobre</a>
         </li>
 
         <li class="list-item">
-          <a href="/projects" class="list-link"><span>02</span> Projects</a>
+          <a href="/projects" class="list-link"><span>02</span> Projetos</a>
         </li>
 
         <li class="list-item">
-          <a href="/articles" class="list-link"><span>03</span> Articles</a>
+          <a href="/articles" class="list-link"><span>03</span> Artigos</a>
         </li>
       </ul>
     </div>

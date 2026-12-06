@@ -31,7 +31,7 @@
     <div class="reading-progress-bar"></div>
   </div>
 
-  <button type="button" class="back-to-top" aria-label="Back to top">↑</button>
+  <button type="button" class="back-to-top" aria-label="Voltar ao topo">↑</button>
 
   {% include 'partials/header.html' %}
   <section class="blog-post section-header-offset">
@@ -40,9 +40,9 @@
         <h1 class="blog-post-title title">{{ article.title }}</h1>
 
         <div class="article-data">
-          <span>{{ article.created_at | date }}{% if article.body_html %} · {{ article.word_count | minutes_to_read }} min read{% elif article.content %} · {{ article.content | reading_time }} min read{% endif %}</span>
+          <span>{{ article.created_at | date }}{% if article.body_html %} · {{ article.word_count | minutes_to_read }} min de leitura{% elif article.content %} · {{ article.content | reading_time }} min de leitura{% endif %}</span>
           {%- if article.updated_at | date != article.created_at | date %}
-          <span class="article-updated">Updated on {{ article.updated_at | date }}</span>
+          <span class="article-updated">Atualizado em {{ article.updated_at | date }}</span>
           {%- endif %}
         </div>
 
@@ -58,11 +58,11 @@
         {#- The same list twice, because CSS can't open a <details>: one of the two
             is display: none at any width, which also hides it from screen readers. #}
         <details class="toc toc-collapsed">
-          <summary>Contents</summary>
+          <summary>Sumário</summary>
           {{ toc_list(article.toc) }}
         </details>
-        <nav class="toc toc-side" aria-label="Contents">
-          <p class="toc-title">Contents</p>
+        <nav class="toc toc-side" aria-label="Sumário">
+          <p class="toc-title">Sumário</p>
           {{ toc_list(article.toc) }}
         </nav>
         {%- endif %}
@@ -81,16 +81,16 @@
   </section>
 
   {%- if adjacent.previous or adjacent.next %}
-  <nav class="article-pagination container" aria-label="More articles">
+  <nav class="article-pagination container" aria-label="Mais artigos">
     {%- if adjacent.previous %}
     <a href="/articles/{{ adjacent.previous.slug }}" class="article-pagination-link" rel="prev">
-      <span class="article-pagination-label">Previous article</span>
+      <span class="article-pagination-label">Artigo anterior</span>
       <span class="article-pagination-title">{{ adjacent.previous.title }}</span>
     </a>
     {%- endif %}
     {%- if adjacent.next %}
     <a href="/articles/{{ adjacent.next.slug }}" class="article-pagination-link is-next" rel="next">
-      <span class="article-pagination-label">Next article</span>
+      <span class="article-pagination-label">Próximo artigo</span>
       <span class="article-pagination-title">{{ adjacent.next.title }}</span>
     </a>
     {%- endif %}
@@ -100,7 +100,7 @@
   {%- if related %}
   <section class="related-articles">
     <div class="container">
-      <h2 class="related-articles-title">Related articles</h2>
+      <h2 class="related-articles-title">Artigos relacionados</h2>
 
       <div class="related-articles-grid">
         {%- for item in related %}
@@ -123,7 +123,7 @@
   {%- endif %}
 
   <div class="large-button-container" style="padding: 3rem 0">
-    {{ round_button('/articles', 'Return') }}
+    {{ round_button('/articles', 'Voltar') }}
   </div>
 </div>
 {%- endblock %}

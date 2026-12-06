@@ -56,7 +56,7 @@ def build_rss(articles: list[dict]) -> str:
     <title>{escape_xml(settings.SITE_TITLE)}</title>
     <link>{base}</link>
     <description>{escape_xml(settings.SITE_DESCRIPTION)}</description>
-    <language>en-us</language>
+    <language>pt-br</language>
     <atom:link href="{base}/rss.xml" rel="self" type="application/rss+xml" />
     {items}
   </channel>

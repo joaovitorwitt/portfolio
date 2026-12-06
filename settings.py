@@ -44,30 +44,27 @@ SITE_URL = os.environ.get('SITE_URL') or (
     else 'https://www.joaovitorwitt.com'
 )
 SITE_TITLE = 'João Vitor Witt'
-SITE_DESCRIPTION = 'Passionate about programing, math, and physics.'
+SITE_DESCRIPTION = 'Apaixonado por programação, matemática e física.'
 SITE_CREATOR = 'João Vitor'
 SITE_KEYWORDS = (
-    'Programming',
-    'Computer Science',
-    'Mathematics',
-    'Physics',
-    'Coding',
-    'Software Development',
-    'Algorithms',
-    'Web Development',
-    'Project Updates',
-    'Newsletter',
+    'Programação',
+    'Ciência da Computação',
+    'Matemática',
+    'Física',
+    'Desenvolvimento de Software',
+    'Algoritmos',
+    'Desenvolvimento Web',
     'JavaScript',
     'Python',
-    'Physics Research',
-    'Mathematical Concepts',
-    'Educational Content',
+    'Pesquisa em Física',
+    'Conceitos Matemáticos',
+    'Conteúdo Educacional',
 )
 
 # Fallback preview image for link unfurls on pages without their own.
-SITE_IMAGE = '/img/profile-picture.jpg'
-SITE_IMAGE_WIDTH = 800
-SITE_IMAGE_HEIGHT = 800
+SITE_IMAGE = '/img/about.jpg'
+SITE_IMAGE_WIDTH = 958
+SITE_IMAGE_HEIGHT = 958
 
 # How long a page stays fresh. Articles are published rarely, so minutes are
 # safe; a new post simply takes up to this long to appear.

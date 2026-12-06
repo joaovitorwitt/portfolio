@@ -45,7 +45,7 @@ def index():
 
 @bp.route('/about')
 def about():
-    return render_template('about.html', meta={'title': 'About'})
+    return render_template('about.html', meta={'title': 'Sobre'})
 
 
 @bp.route('/articles')
@@ -86,8 +86,8 @@ def articles():
         'articles/list.html',
         **context,
         meta={
-            'title': 'Articles',
-            'description': 'Articles on mathematics, physics, and computer science by João Vitor Witt.',
+            'title': 'Artigos',
+            'description': 'Artigos sobre matemática, física e ciência da computação, por João Vitor Witt.',
             'noindex': filtered,
         },
     )
@@ -130,7 +130,7 @@ def projects():
     return render_template(
         'projects/list.html',
         projects=repository.search(kind='project', limit=LIST_LIMIT),
-        meta={'title': 'Projects'},
+        meta={'title': 'Projetos'},
     )
 
 
@@ -170,7 +170,7 @@ def sitemap():
 
 @bp.app_errorhandler(404)
 def not_found(_error):
-    return render_template('404.html', meta={'title': 'Not Found'}), 404
+    return render_template('404.html', meta={'title': 'Página não encontrada'}), 404
 
 
 @bp.route('/health')
