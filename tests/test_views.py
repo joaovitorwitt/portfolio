@@ -300,30 +300,19 @@ def test_the_newest_article_has_no_next_and_the_oldest_no_previous(client):
     assert 'rel="prev"' not in client.get('/articles/oldest').text
 
 
-def test_an_unedited_article_does_not_claim_an_update(client):
+def test_an_unedited_article_has_no_modified_time(client):
     html = client.get('/articles/newest').text
 
-    assert 'Atualizado em' not in html
     assert 'article:modified_time' not in html
 
 
-def test_an_edited_article_shows_when(monkeypatch, rows):
+def test_an_edited_article_tells_only_search_engines(monkeypatch, rows):
     html = article_with(
         monkeypatch, rows, updated_at=datetime(2026, 11, 2, 12, 0, tzinfo=UTC)
     )
 
-    assert 'Atualizado em 2 de novembro de 2026' in html
-    assert 'article:modified_time" content="2026-11-02T12:00:00+00:00"' in html
-
-
-def test_an_edit_on_the_day_of_publishing_is_not_worth_mentioning(monkeypatch, rows):
-    created = rows[0]['created_at']
-
-    html = article_with(
-        monkeypatch, rows, updated_at=created.replace(hour=created.hour + 1)
-    )
-
     assert 'Atualizado em' not in html
+    assert 'article:modified_time" content="2026-11-02T12:00:00+00:00"' in html
 
 
 def test_the_title_is_the_only_h1(client):

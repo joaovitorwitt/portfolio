@@ -40,11 +40,7 @@
         <h1 class="blog-post-title title">{{ article.title }}</h1>
 
         <div class="article-data">
-          <span>{{ article.created_at | date }}{% if article.body_html %} · {{ article.word_count | minutes_to_read }} min de leitura{% elif article.content %} · {{ article.content | reading_time }} min de leitura{% endif %}</span>
-          {%- if article.updated_at | date != article.created_at | date %}
-          <span class="article-updated">Atualizado em {{ article.updated_at | date }}</span>
-          {%- endif %}
-        </div>
+          <span>{{ article.created_at | date }}{% if article.body_html %} · {{ article.word_count | minutes_to_read }} min de leitura{% elif article.content %} · {{ article.content | reading_time }} min de leitura{% endif %}</span>        </div>
 
         {%- if article.image_url %}
         {{ cover(article, display=1600, sizes='(max-width: 900px) 100vw, 900px', priority=True) }}
