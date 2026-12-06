@@ -436,7 +436,7 @@ ARTICLE_WRITE_COLUMNS = (
 
 _ADMIN_ARTICLE_COLUMNS = (
     'id, slug, title, description, tags, image_url, image_width, image_height, '
-    'body_md, created_at, updated_at'
+    'body_md, hidden, created_at, updated_at'
 )
 
 
@@ -452,7 +452,7 @@ class ArticleAdmin:
 
     def rows(self) -> list[dict]:
         query = (
-            'SELECT id, slug, title, tags, created_at, updated_at FROM content '
+            'SELECT id, slug, title, tags, hidden, created_at, updated_at FROM content '
             "WHERE kind = 'article' ORDER BY created_at DESC"
         )
 
@@ -500,6 +500,13 @@ class ArticleAdmin:
 
         with get_pool().connection() as conn:
             conn.execute(query, _article_params(fields) | {'id': article_id})
+
+    def set_hidden(self, article_id: int, hidden: bool) -> None:
+        """Hiding or showing isn't an edit, so updated_at stays as it is."""
+        query = "UPDATE content SET hidden = %s WHERE kind = 'article' AND id = %s"
+
+        with get_pool().connection() as conn:
+            conn.execute(query, (hidden, article_id))
 
     def delete(self, article_id: int) -> None:
         query = "DELETE FROM content WHERE kind = 'article' AND id = %s"

@@ -32,7 +32,7 @@ class FakeConnection:
         self.rows = rows
         self.calls = []
 
-    def execute(self, query, params):
+    def execute(self, query, params=None):
         self.calls.append((query, params))
         return FakeResult(self.rows)
 
@@ -378,6 +378,23 @@ def test_admin_values_never_reach_the_statement_text(connection):
 
     for query, _ in connection.calls:
         assert 'DROP TABLE' not in query
+
+
+def test_hiding_only_touches_articles_and_never_updated_at(connection):
+    ArticleAdmin().set_hidden(9, True)
+
+    query, params = connection.calls[0]
+    assert query == "UPDATE content SET hidden = %s WHERE kind = 'article' AND id = %s"
+    assert params == (True, 9)
+
+
+def test_admin_reads_include_hidden_rows_and_say_which(connection):
+    ArticleAdmin().rows()
+    ArticleAdmin().get(9)
+
+    for query, _params in connection.calls:
+        assert 'hidden' in query
+        assert 'NOT hidden' not in query
 
 
 def test_delete_only_touches_articles(connection):

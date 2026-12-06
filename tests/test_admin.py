@@ -68,6 +68,7 @@ class FakeArticles:
         self.by_id = {row['id']: dict(row) for row in existing}
         self.saved = []
         self.deleted = []
+        self.visibility = []
 
     def rows(self):
         return list(self.by_id.values())
@@ -97,6 +98,10 @@ class FakeArticles:
         self.by_id[article_id] |= fields
         self.saved.append(fields)
 
+    def set_hidden(self, article_id, hidden):
+        self.visibility.append((article_id, hidden))
+        self.by_id[article_id]['hidden'] = hidden
+
     def delete(self, article_id):
         self.deleted.append(article_id)
         del self.by_id[article_id]
@@ -123,6 +128,7 @@ def stored_article(**overrides) -> dict:
         'image_width': 1200,
         'image_height': 630,
         'body_md': f'## Old\n\n![Figura]({url}){{width=40 height=20}}\n\n![b](imagens/b.png)\n',
+        'hidden': False,
         'created_at': CREATED,
         'updated_at': CREATED,
     } | overrides
@@ -271,13 +277,20 @@ def test_every_page_redirects_to_login_when_signed_out(anonymous, path):
 
 
 @pytest.mark.parametrize(
-    'path', ['/admin/articles/new', '/admin/articles/7', '/admin/articles/7/delete']
+    'path',
+    [
+        '/admin/articles/new',
+        '/admin/articles/7',
+        '/admin/articles/7/delete',
+        '/admin/articles/7/visibility',
+    ],
 )
 def test_posts_redirect_to_login_when_signed_out(anonymous, articles, path):
-    response = anonymous.post(path, data=form())
+    response = anonymous.post(path, data=form(action='hide'))
 
     assert response.headers['Location'] == '/admin/login'
     assert articles.saved == [] and articles.deleted == []
+    assert articles.visibility == []
 
 
 def test_right_password_signs_in(anonymous):
@@ -388,16 +401,18 @@ def test_secret_key_is_required_on_vercel(monkeypatch):
         '/admin/articles/new',
         '/admin/articles/7',
         '/admin/articles/7/delete',
+        '/admin/articles/7/visibility',
     ],
 )
 def test_posts_without_the_right_csrf_token_are_refused(admin, articles, path, token):
-    data = {} if token is None else {auth.CSRF_FIELD: token}
+    data = {'action': 'hide'} if token is None else {auth.CSRF_FIELD: token}
 
     response = admin.post(path, data=data)
 
     assert response.status_code == 400
     assert 'did not come from this site' in response.text
     assert articles.saved == [] and articles.deleted == []
+    assert articles.visibility == []
     assert 7 in articles.by_id
 
 
@@ -444,6 +459,107 @@ def test_delete(admin, articles):
 @pytest.mark.parametrize('path', ['/admin/articles/99', '/admin/articles/99/delete'])
 def test_unknown_article_is_404(admin, path):
     assert admin.get(path).status_code == 404
+
+
+# Hiding
+
+
+def test_hide_from_the_list(admin, articles, purge):
+    response = admin.post('/admin/articles/7/visibility', data=form(action='hide'))
+
+    assert response.headers['Location'] == '/admin'
+    assert articles.visibility == [(7, True)]
+    assert purge.calls == 1
+    assert 'Hid &#34;Old title&#34;.' in admin.get('/admin').text
+
+
+def test_show_again_from_the_edit_page(admin, articles, purge):
+    articles.by_id[7]['hidden'] = True
+
+    response = admin.post(
+        '/admin/articles/7/visibility', data=form(action='show', **{'from': 'edit'})
+    )
+
+    assert response.headers['Location'] == '/admin/articles/7'
+    assert articles.visibility == [(7, False)]
+    assert purge.calls == 1
+
+
+def test_hiding_twice_keeps_it_hidden(admin, articles):
+    admin.post('/admin/articles/7/visibility', data=form(action='hide'))
+    admin.post('/admin/articles/7/visibility', data=form(action='hide'))
+
+    assert articles.visibility == [(7, True), (7, True)]
+    assert articles.by_id[7]['hidden'] is True
+
+
+@pytest.mark.parametrize('action', [None, '', 'toggle'])
+def test_visibility_needs_hide_or_show(admin, articles, purge, action):
+    data = form() if action is None else form(action=action)
+
+    response = admin.post('/admin/articles/7/visibility', data=data)
+
+    assert response.status_code == 400
+    assert articles.visibility == []
+    assert purge.calls == 0
+
+
+def test_visibility_of_an_unknown_article_is_404(admin, articles):
+    response = admin.post('/admin/articles/99/visibility', data=form(action='hide'))
+
+    assert response.status_code == 404
+    assert articles.visibility == []
+
+
+def test_visibility_is_post_only(admin, articles):
+    assert admin.get('/admin/articles/7/visibility').status_code in (404, 405)
+    assert articles.visibility == []
+
+
+def test_list_marks_hidden_articles_and_offers_to_show_them(admin, articles):
+    articles.by_id[7]['hidden'] = True
+
+    page = admin.get('/admin').text
+
+    assert '<span class="badge">Hidden</span>' in page
+    assert 'value="show"' in page and 'value="hide"' not in page
+    assert '/articles/old"' not in page
+
+
+def test_list_offers_to_hide_visible_articles(admin):
+    page = admin.get('/admin').text
+
+    assert 'badge' not in page
+    assert 'value="hide"' in page
+    assert '/articles/old"' in page
+
+
+def test_edit_page_says_the_article_is_hidden(admin, articles):
+    articles.by_id[7]['hidden'] = True
+
+    page = admin.get('/admin/articles/7').text
+
+    assert "isn't on the site" in page
+    assert 'value="show"' in page
+    assert 'View on the site' not in page
+
+
+def test_delete_page_offers_hiding_instead(admin, articles):
+    assert 'value="hide"' in admin.get('/admin/articles/7/delete').text
+
+    articles.by_id[7]['hidden'] = True
+    assert 'value="hide"' not in admin.get('/admin/articles/7/delete').text
+
+
+def test_saving_leaves_visibility_alone(admin, articles):
+    articles.by_id[7]['hidden'] = True
+
+    admin.post('/admin/articles/7', data=article_form())
+
+    assert articles.saved
+    assert 'hidden' not in articles.saved[-1]
+    assert articles.by_id[7]['hidden'] is True
+    assert articles.visibility == []
 
 
 # Publishing
