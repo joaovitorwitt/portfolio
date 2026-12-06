@@ -559,7 +559,43 @@ def test_a_file_that_is_not_an_image_stops_the_save(admin, articles, uploader):
     response = admin.post('/admin/articles/new', data=data)
 
     assert response.status_code == 400
-    assert 'x.png is not a readable image' in response.text
+    assert 'x.png is not a PNG, JPEG, WebP, GIF or SVG image' in response.text
+    assert uploader.calls == []
+    assert articles.saved == []
+
+
+SVG = (
+    b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360">'
+    b'<rect width="640" height="360"/></svg>'
+)
+
+
+def test_an_svg_in_the_text_is_uploaded_as_svg(admin, articles, uploader):
+    svg_markdown = MARKDOWN.replace(b'imagens/Figura 1.png', b'imagens/conjuntos.svg')
+    data = form(markdown=(io.BytesIO(svg_markdown), 'artigo.md'))
+    data['images'] = [(io.BytesIO(SVG), 'conjuntos.svg')]
+
+    response = admin.post('/admin/articles/new', data=data)
+
+    assert response.status_code == 302
+    pathname, content_type = uploader.calls[0]
+    assert pathname.startswith('images/article/axiomas-da-aritmetica/conjuntos-')
+    assert pathname.endswith('.svg')
+    assert content_type == 'image/svg+xml'
+    assert (
+        f'({BLOB_URL}/{pathname}){{width=640 height=360}}'
+        in (articles.saved[-1]['body_md'])
+    )
+
+
+def test_an_svg_cover_stops_the_save(admin, articles, uploader):
+    data = article_form()
+    data['cover'] = (io.BytesIO(SVG), 'capa.svg')
+
+    response = admin.post('/admin/articles/new', data=data)
+
+    assert response.status_code == 400
+    assert 'capa.svg is an SVG; the cover has to be PNG' in response.text
     assert uploader.calls == []
     assert articles.saved == []
 

@@ -35,7 +35,7 @@
       <p class="hint">The title, description, tags and date fill in from its front matter.</p>
 
       <label for="images">Images used in the text</label>
-      <input id="images" name="images" type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple>
+      <input id="images" name="images" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml,.svg" multiple>
       <p class="hint" id="image-status">Choose the files from the article's imagens/ folder. They're matched by name.</p>
 
       <label for="cover">Cover image{% if editing and article.image_url %} <span class="muted">(only to replace it)</span>{% endif %}</label>

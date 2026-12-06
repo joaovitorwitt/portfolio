@@ -73,6 +73,22 @@ def test_img_url_is_unchanged_off_vercel():
 
 @pytest.mark.usefixtures('on_vercel')
 @pytest.mark.parametrize(
+    'url',
+    [
+        f'{BLOB_URL}/images/article/slug/conjuntos-abc.svg',
+        f'{BLOB_URL}/images/article/slug/conjuntos-abc.SVG?download=1',
+        '/img/logo.svg',
+    ],
+)
+def test_svgs_skip_the_optimizer(url):
+    assert img_url(url, 800) == url
+    assert img_srcset(url) == ''
+    tag = f'<img src="{url}" width="640" height="360">'
+    assert 'srcset' not in responsive_images(tag)
+
+
+@pytest.mark.usefixtures('on_vercel')
+@pytest.mark.parametrize(
     'url', [None, '', 'https://res.cloudinary.com/demo/image/upload/v1/name.png']
 )
 def test_hosts_vercel_json_does_not_allow_are_left_alone(url):
