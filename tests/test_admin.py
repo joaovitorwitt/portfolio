@@ -2,7 +2,7 @@ import io
 from datetime import UTC, datetime
 
 import pytest
-from conftest import BLOB_URL, FakeRepository
+from conftest import BLOB_URL, NOW, FakeRepository
 from PIL import Image
 from psycopg.errors import UniqueViolation
 
@@ -135,6 +135,11 @@ def stored_article(**overrides) -> dict:
 
 
 @pytest.fixture(autouse=True)
+def fixed_clock(monkeypatch):
+    monkeypatch.setattr(website.admin, 'clock', lambda: NOW)
+
+
+@pytest.fixture(autouse=True)
 def users(monkeypatch):
     fake = FakeUsers()
     monkeypatch.setattr(website.admin, 'users', fake)
@@ -202,11 +207,11 @@ def form(**fields) -> dict:
 
 
 def article_form(**fields) -> dict:
-    return form(
-        markdown=(io.BytesIO(MARKDOWN), 'artigo.md'),
-        images=[(io.BytesIO(png()), 'Figura 1.png')],
-        **fields,
-    )
+    files = {
+        'markdown': (io.BytesIO(MARKDOWN), 'artigo.md'),
+        'images': [(io.BytesIO(png()), 'Figura 1.png')],
+    }
+    return form(**(files | fields))
 
 
 def flashes(client) -> list[tuple[str, str]]:
@@ -796,7 +801,8 @@ def test_edit_form_is_prefilled(admin):
     assert 'value="Old title"' in page
     assert 'value="old"' in page
     assert 'value="physics"' in page
-    assert 'value="2026-01-05"' in page
+    # 09:30 UTC is 06:30 in Brasília.
+    assert 'value="2026-01-05T06:30"' in page
     assert 'Still without an image: imagens/b.png' in page
 
 
@@ -854,6 +860,75 @@ def test_changing_the_date_moves_the_article(admin, articles):
     )
 
     assert articles.saved[-1]['created_at'] == datetime(2025, 6, 30, 12, tzinfo=UTC)
+
+
+def markdown_dated(data: str) -> tuple:
+    text = MARKDOWN.replace(b'data: "2026-11-02"', f'data: {data}'.encode())
+    return (io.BytesIO(text), 'artigo.md')
+
+
+def publish_new(admin, **fields):
+    return admin.post('/admin/articles/new', data=article_form(**fields))
+
+
+def test_no_date_anywhere_publishes_now(admin, articles):
+    publish_new(admin, markdown=markdown_dated('""'))
+
+    assert articles.saved[-1]['created_at'] == NOW
+
+
+def test_a_typed_date_and_time_is_brasilia(admin, articles):
+    publish_new(admin, date='2026-12-20T18:00')
+
+    assert articles.saved[-1]['created_at'] == datetime(2026, 12, 20, 21, tzinfo=UTC)
+
+
+def test_front_matter_may_give_a_time(admin, articles):
+    publish_new(admin, markdown=markdown_dated('"2026-12-20 18:00"'))
+
+    assert articles.saved[-1]['created_at'] == datetime(2026, 12, 20, 21, tzinfo=UTC)
+
+
+def test_a_future_day_alone_goes_out_at_nine_in_brasilia(admin, articles):
+    publish_new(admin, markdown=markdown_dated('2026-12-20'))
+
+    assert articles.saved[-1]['created_at'] == datetime(2026, 12, 20, 12, tzinfo=UTC)
+
+
+def test_today_alone_before_nine_publishes_at_once(admin, articles, monkeypatch):
+    early = datetime(2026, 12, 6, 10, tzinfo=UTC)  # 07:00 in Brasília
+    monkeypatch.setattr(website.admin, 'clock', lambda: early)
+
+    publish_new(admin, markdown=markdown_dated('2026-12-06'))
+
+    assert articles.saved[-1]['created_at'] == early
+
+
+def test_a_date_that_is_not_one_is_refused(admin, articles):
+    response = publish_new(admin, date='2026-12-20 at six')
+
+    assert response.status_code == 400
+    assert '&#34;2026-12-20 at six&#34; is not a date and time.' in response.text
+    assert 'value="2026-12-20 at six"' in response.text
+    assert articles.saved == []
+
+
+def test_resaving_the_same_minute_keeps_the_exact_time(admin, articles):
+    exact = datetime(2026, 12, 20, 21, 0, 41, tzinfo=UTC)
+    articles.by_id[7]['created_at'] = exact
+
+    admin.post(
+        '/admin/articles/7',
+        data=form(title='Old title', slug='old', date='2026-12-20T18:00'),
+    )
+
+    assert articles.saved[-1]['created_at'] == exact
+
+
+def test_an_empty_date_keeps_the_article_s(admin, articles):
+    admin.post('/admin/articles/7', data=form(title='Old title', slug='old', date=''))
+
+    assert articles.saved[-1]['created_at'] == CREATED
 
 
 def test_an_article_may_keep_its_own_slug(admin):

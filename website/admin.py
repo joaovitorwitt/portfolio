@@ -33,6 +33,10 @@ uploader = publish.upload_to_blob
 purge = cache.purge_pages
 
 
+def clock() -> datetime:
+    return datetime.now(UTC)
+
+
 def clear_site_cache(done: str) -> None:
     """
     Clears the CDN after a change and says how it went. A failure never undoes
@@ -193,7 +197,7 @@ def values_of(article: dict) -> dict:
         'slug': article['slug'],
         'description': article['description'],
         'tags': ', '.join(article['tags']),
-        'date': article['created_at'].date().isoformat(),
+        'date': publish.form_datetime(article['created_at']),
     }
 
 
@@ -252,10 +256,12 @@ def save_article(existing: dict | None):
     tags = publish.parse_tags(form.get('tags', '')) or publish.parse_tags(
         fields.get('tags', '')
     )
-    day = (
-        publish.parse_date(form.get('date', ''))
-        or publish.parse_date(fields.get('data', ''))
-        or (existing['created_at'].date() if existing else datetime.now(UTC).date())
+    typed_date = form.get('date', '').strip()
+    typed_when = publish.parse_date(typed_date)
+    if typed_date and typed_when is None:
+        errors.append(f'"{typed_date}" is not a date and time.')
+    published = publish_time(
+        typed_when or publish.parse_date(fields.get('data', '')), existing, clock()
     )
     slug = form.get('slug', '').strip().lower() or publish.slugify(title)
 
@@ -264,7 +270,11 @@ def save_article(existing: dict | None):
         'slug': slug,
         'description': description,
         'tags': ', '.join(tags),
-        'date': day.isoformat(),
+        'date': (
+            publish.form_datetime(published)
+            if typed_when or not typed_date
+            else typed_date
+        ),
     }
     existing_id = existing['id'] if existing else None
 
@@ -320,12 +330,7 @@ def save_article(existing: dict | None):
         'image_height': (
             cover.height if cover else (existing or {}).get('image_height')
         ),
-        # Re-saving on the same day keeps the exact time, and with it the order.
-        'created_at': (
-            existing['created_at']
-            if existing and existing['created_at'].date() == day
-            else publish.publish_datetime(day)
-        ),
+        'created_at': published,
     }
 
     try:
@@ -342,6 +347,24 @@ def save_article(existing: dict | None):
         flash(warning, 'warning')
     clear_site_cache('Saved.')
     return redirect(url_for('admin.edit_article', article_id=article_id))
+
+
+def publish_time(
+    when: publish.PublishDate | None, existing: dict | None, now: datetime
+) -> datetime:
+    """
+    When the article goes live. The same date and time as before keeps the exact
+    moment, and with it the order. No date at all keeps the article's, or
+    publishes a new one now.
+    """
+    if existing and (
+        when is None or publish.same_publish_date(when, existing['created_at'])
+    ):
+        return existing['created_at']
+    if when is None:
+        return now.replace(microsecond=0)
+
+    return publish.publish_datetime(when, now)
 
 
 def save_warnings(

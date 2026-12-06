@@ -69,8 +69,9 @@
       <label for="tags">Tags <span class="muted">(separated by commas)</span></label>
       <input id="tags" name="tags" value="{{ values.tags }}" autocapitalize="none">
 
-      <label for="date">Date</label>
-      <input id="date" name="date" type="date" value="{{ values.date }}">
+      <label for="date">Publish on <span class="muted">(Brasília time)</span></label>
+      <input id="date" name="date" type="datetime-local" value="{{ values.date }}">
+      <p class="hint">A later date and time schedules the article: it appears on the site by itself then. Leave empty to {{ 'keep the current one' if editing else 'publish now' }}.</p>
     </fieldset>
 
     <button type="submit">{{ 'Save changes' if editing else 'Publish' }}</button>
