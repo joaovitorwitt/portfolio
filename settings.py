@@ -44,7 +44,7 @@ SITE_URL = os.environ.get('SITE_URL') or (
     else 'https://www.joaovitorwitt.com'
 )
 SITE_TITLE = 'João Vitor Witt'
-SITE_DESCRIPTION = 'Apaixonado por programação, matemática e física.'
+SITE_DESCRIPTION = 'Entusiasta de programação, matemática e física.'
 SITE_CREATOR = 'João Vitor'
 SITE_KEYWORDS = (
     'Programação',
