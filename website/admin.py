@@ -252,11 +252,19 @@ def save_article(existing: dict | None):
 
     images = read_uploads('images')
     covers = read_uploads('cover')
-    for upload in images + covers:
+    for upload, is_cover in [(u, False) for u in images] + [(u, True) for u in covers]:
         try:
-            publish.inspect_image(upload)
+            content_type, _, _ = publish.inspect_image(upload)
         except publish.ImageError as error:
             errors.append(f'{error}.')
+            continue
+
+        # Link previews on social sites and in chat apps don't show SVG.
+        if is_cover and content_type == publish.SVG_TYPE:
+            errors.append(
+                f'{upload.filename} is an SVG; the cover has to be PNG, JPEG, '
+                'WebP or GIF.'
+            )
 
     if errors:
         return render_form(existing, values, errors, status=400)
