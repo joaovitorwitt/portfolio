@@ -347,12 +347,12 @@ def test_create_writes_the_render_but_never_search_or_content(connection):
     assert params['toc'].obj == [{'id': 'a', 'text': 'A', 'level': 2}]
 
 
-def test_update_sets_updated_at_and_stays_on_articles(connection):
+def test_update_never_dates_updated_at_before_publishing(connection):
     ArticleAdmin().update(4, article_fields())
 
     query, params = connection.calls[0]
     assert 'body_text = %(body_text)s' in query
-    assert 'updated_at = now()' in query
+    assert 'updated_at = greatest(now(), %(created_at)s)' in query
     assert "WHERE kind = 'article' AND id = %(id)s" in query
     assert ' search ' not in query
     assert params['id'] == 4

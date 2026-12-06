@@ -12,14 +12,15 @@
       {% for article in articles %}
         <li>
           <a class="article-title" href="{{ url_for('admin.edit_article', article_id=article.id) }}">{{ article.title }}</a>
+          {% set scheduled = article.created_at > now %}
           <span class="muted">
             {% if article.hidden %}<span class="badge">Hidden</span> {% endif %}
-            {{- article.created_at | date }}
+            {%- if scheduled %}<span class="badge badge-scheduled">Scheduled · {{ publish_time(article.created_at) }}</span>{% else %}{{ article.created_at | date }}{% endif %}
             {%- if article.updated_at != article.created_at %} · edited {{ article.updated_at | date }}{% endif %}
             {%- if article.tags %} · {{ article.tags | join(', ') }}{% endif %}
           </span>
           <span class="actions">
-            {% if not article.hidden %}
+            {% if not article.hidden and not scheduled %}
               <a href="{{ url_for('pages.article', slug=article.slug) }}" target="_blank" rel="noopener">View</a>
             {% endif %}
             <a href="{{ url_for('admin.edit_article', article_id=article.id) }}">Edit</a>

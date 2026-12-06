@@ -495,8 +495,11 @@ class ArticleAdmin:
         assignments = ', '.join(
             f'{column} = %({column})s' for column in ARTICLE_WRITE_COLUMNS
         )
+        # An edit made before a scheduled article goes live isn't an update
+        # to what readers saw, so it never dates updated_at before created_at.
         query = (
-            f'UPDATE content SET {assignments}, updated_at = now() '
+            f'UPDATE content SET {assignments}, '
+            'updated_at = greatest(now(), %(created_at)s) '
             "WHERE kind = 'article' AND id = %(id)s"
         )
 

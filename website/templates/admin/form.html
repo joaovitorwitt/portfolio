@@ -1,11 +1,12 @@
 {% extends 'admin/base.html' %}
 {% from 'admin/visibility.html' import visibility_button %}
 {% set editing = article is not none %}
+{% set scheduled = editing and article.created_at > now %}
 {% block title %}{{ 'Edit' if editing else 'New article' }}{% endblock %}
 {% block content %}
   <div class="heading-row">
     <h1>{{ 'Edit "' ~ article.title ~ '"' if editing else 'New article' }}</h1>
-    {% if editing and not article.hidden %}
+    {% if editing and not article.hidden and not scheduled %}
       <a href="{{ url_for('pages.article', slug=article.slug) }}" target="_blank" rel="noopener">View on the site</a>
     {% endif %}
   </div>
@@ -13,6 +14,13 @@
   {% if editing and article.hidden %}
     <p class="notice notice-warning">
       Hidden: this article isn't on the site, and its address answers "not found".
+    </p>
+  {% endif %}
+
+  {% if scheduled %}
+    <p class="notice notice-info">
+      Scheduled: appears on the site on {{ publish_time(article.created_at) }} (Brasília time).
+      Until then its address answers "not found".
     </p>
   {% endif %}
 

@@ -995,3 +995,68 @@ def test_clearing_by_hand_needs_sign_in_and_csrf(anonymous, admin, purge):
     assert anonymous.post('/admin/cache/clear', data=form()).status_code == 302
     assert admin.post('/admin/cache/clear', data={}).status_code == 400
     assert purge.calls == 0
+
+
+# Scheduling
+
+# 18:00 on 20 December in Brasília, after the fixed clock.
+LATER = datetime(2026, 12, 20, 21, tzinfo=UTC)
+
+
+def test_list_says_when_a_scheduled_article_goes_live(admin, articles):
+    articles.by_id[7]['created_at'] = LATER
+
+    page = admin.get('/admin').text
+
+    assert 'Scheduled · 20 Dec 2026 at 18:00' in page
+    assert '/articles/old"' not in page
+
+
+def test_list_marks_a_scheduled_article_that_is_also_hidden(admin, articles):
+    articles.by_id[7] |= {'created_at': LATER, 'hidden': True}
+
+    page = admin.get('/admin').text
+
+    assert '<span class="badge">Hidden</span>' in page
+    assert 'Scheduled · 20 Dec 2026 at 18:00' in page
+
+
+def test_edit_page_says_when_a_scheduled_article_goes_live(admin, articles):
+    articles.by_id[7]['created_at'] = LATER
+
+    page = admin.get('/admin/articles/7').text
+
+    assert 'appears on the site on 20 Dec 2026 at 18:00 (Brasília time)' in page
+    assert 'View on the site' not in page
+    assert 'value="2026-12-20T18:00"' in page
+
+
+def test_a_published_article_has_no_schedule_notice(admin):
+    page = admin.get('/admin/articles/7').text
+
+    assert 'Scheduled' not in page
+    assert 'View on the site' in page
+
+
+def test_saving_a_scheduled_article_says_when_it_goes_live(admin, articles):
+    admin.post('/admin/articles/new', data=article_form(date='2026-12-20T18:00'))
+
+    assert articles.saved[-1]['created_at'] == LATER
+
+    assert (
+        'success',
+        'Saved. Scheduled: it appears on the site on 20 Dec 2026 at 18:00 '
+        '(Brasília time).',
+    ) in flashes(admin)
+
+
+def test_showing_a_scheduled_article_says_when_it_goes_live(admin, articles):
+    articles.by_id[7] |= {'created_at': LATER, 'hidden': True}
+
+    admin.post('/admin/articles/7/visibility', data=form(action='show'))
+
+    assert (
+        'success',
+        '"Old title" is visible again. Scheduled: it appears on the site on '
+        '20 Dec 2026 at 18:00 (Brasília time).',
+    ) in flashes(admin)

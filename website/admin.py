@@ -37,7 +37,7 @@ def clock() -> datetime:
     return datetime.now(UTC)
 
 
-def clear_site_cache(done: str) -> None:
+def clear_site_cache(done: str, live: str = 'It is live on the site now.') -> None:
     """
     Clears the CDN after a change and says how it went. A failure never undoes
     the change: the page then catches up within the usual cache time.
@@ -54,7 +54,7 @@ def clear_site_cache(done: str) -> None:
         )
         return
 
-    flash(f'{done} It is live on the site now.', 'success')
+    flash(f'{done} {live}', 'success')
 
 
 @bp.before_request
@@ -69,6 +69,8 @@ def inject_admin():
         'csrf_field': auth.CSRF_FIELD,
         'csrf_token': auth.csrf_token,
         'admin_name': session.get('admin_name'),
+        'now': clock(),
+        'publish_time': publish.format_publish_time,
     }
 
 
@@ -168,7 +170,10 @@ def set_visibility(article_id: int):
     if action == 'hide':
         clear_site_cache(f'Hid "{existing["title"]}".')
     else:
-        clear_site_cache(f'"{existing["title"]}" is visible again.')
+        clear_site_cache(
+            f'"{existing["title"]}" is visible again.',
+            live_message(existing['created_at'], clock()),
+        )
 
     # Back to the page the button was on: the edit page or the list.
     if request.form.get('from') == 'edit':
@@ -260,8 +265,9 @@ def save_article(existing: dict | None):
     typed_when = publish.parse_date(typed_date)
     if typed_date and typed_when is None:
         errors.append(f'"{typed_date}" is not a date and time.')
+    now = clock()
     published = publish_time(
-        typed_when or publish.parse_date(fields.get('data', '')), existing, clock()
+        typed_when or publish.parse_date(fields.get('data', '')), existing, now
     )
     slug = form.get('slug', '').strip().lower() or publish.slugify(title)
 
@@ -345,8 +351,19 @@ def save_article(existing: dict | None):
 
     for warning in save_warnings(fields, description, row['body_html'], missing):
         flash(warning, 'warning')
-    clear_site_cache('Saved.')
+    clear_site_cache('Saved.', live_message(published, now))
     return redirect(url_for('admin.edit_article', article_id=article_id))
+
+
+def live_message(published: datetime, now: datetime) -> str:
+    """What the success message says about when the article is on the site."""
+    if published > now:
+        return (
+            f'Scheduled: it appears on the site on '
+            f'{publish.format_publish_time(published)} (Brasília time).'
+        )
+
+    return 'It is live on the site now.'
 
 
 def publish_time(
