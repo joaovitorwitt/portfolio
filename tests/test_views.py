@@ -1,8 +1,8 @@
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
-from conftest import BLOB_URL, SITE_URL, FakeRepository, make_content
+from conftest import BLOB_URL, NOW, SITE_URL, FakeRepository, make_content
 
 import settings
 import website.views
@@ -538,3 +538,50 @@ def test_neighbours_skip_a_hidden_article(client, hidden):
     assert hidden['title'] not in newest
     assert '/articles/oldest' in newest
     assert '/articles/newest' in oldest
+
+
+@pytest.fixture
+def scheduled(rows):
+    """A new article dated an hour after the fake clock."""
+    row = make_content(
+        'upcoming',
+        id=9,
+        title='Upcoming article',
+        tags=['physics', 'upcoming tag'],
+        created_at=NOW + timedelta(hours=1),
+    )
+    rows.append(row)
+    return row
+
+
+def test_a_scheduled_article_is_a_404(client, scheduled):
+    assert client.get(f'/articles/{scheduled["slug"]}').status_code == 404
+
+
+@pytest.mark.parametrize(
+    'path',
+    [
+        '/',
+        '/articles',
+        '/articles?tag=physics',
+        '/articles?q=upcoming',
+        '/articles/newest',
+        '/rss.xml',
+        '/sitemap.xml',
+    ],
+)
+def test_a_scheduled_article_is_left_out_everywhere(client, scheduled, path):
+    text = client.get(path).text
+
+    assert scheduled['title'] not in text
+    assert '/articles/upcoming' not in text
+    assert 'upcoming tag' not in text
+
+
+def test_a_scheduled_article_appears_once_its_time_comes(client, scheduled):
+    website.views.repository.now = scheduled['created_at']
+
+    assert client.get('/articles/upcoming').status_code == 200
+    assert scheduled['title'] in client.get('/').text
+    assert '/articles/upcoming' in client.get('/rss.xml').text
+    assert '/articles/upcoming' in client.get('/articles/newest').text
