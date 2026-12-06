@@ -20,13 +20,13 @@ from website.filters import (
 
 
 def test_format_date_has_no_leading_zero():
-    assert format_date(datetime(2024, 10, 2, tzinfo=UTC)) == 'October 2, 2024'
+    assert format_date(datetime(2024, 10, 2, tzinfo=UTC)) == '2 de outubro de 2024'
 
 
 def test_format_date_converts_to_utc():
     # 23:00 at UTC-3 is already the next day in UTC.
     value = datetime(2024, 10, 2, 23, tzinfo=timezone(timedelta(hours=-3)))
-    assert format_date(value) == 'October 3, 2024'
+    assert format_date(value) == '3 de outubro de 2024'
 
 
 @pytest.mark.parametrize(

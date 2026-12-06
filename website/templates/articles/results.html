@@ -6,8 +6,8 @@
   Expects `articles`, `query`, `tag` and `tags`.
 -#}
 {%- from 'partials/components.html' import cover %}
-<nav class="tag-chips" aria-label="Filter by tag">
-  <a class="tag-chip" href="{{ url_for('pages.articles', q=query or None) }}"{% if not tag %} aria-current="true"{% endif %}>All</a>
+<nav class="tag-chips" aria-label="Filtrar por tag">
+  <a class="tag-chip" href="{{ url_for('pages.articles', q=query or None) }}"{% if not tag %} aria-current="true"{% endif %}>Todos</a>
   {%- for name in tags %}
   <a class="tag-chip" href="{{ url_for('pages.articles', q=query or None, tag=name) }}"{% if name == tag %} aria-current="true"{% endif %}>{{ name | title }}</a>
   {%- endfor %}
@@ -16,14 +16,14 @@
 {#- role="status" makes screen readers announce the new count after search.js
     swaps the results in. #}
 {%- set scope -%}
-  {%- if query %} “{{ query }}”{% endif %}{% if tag %} in {{ tag | title }}{% endif -%}
+  {%- if query %} “{{ query }}”{% endif %}{% if tag %} em {{ tag | title }}{% endif -%}
 {%- endset %}
 <p class="search-status" role="status">
   {%- if (query or tag) and articles -%}
-  {{ articles | length }} article{{ '' if articles | length == 1 else 's' }}
-  {%- if query %} for{% endif %}{{ scope }}
+  {{ articles | length }} artigo{{ '' if articles | length == 1 else 's' }}
+  {%- if query %} para{% endif %}{{ scope }}
   {%- elif query or tag -%}
-  No articles match{{ scope }}.
+  Nenhum artigo encontrado para{{ scope }}.
   {%- endif -%}
 </p>
 
@@ -58,8 +58,8 @@
 </div>
 {%- elif query or tag %}
 <div class="search-empty">
-  <a class="search-clear" href="{{ url_for('pages.articles') }}">Clear search</a>
+  <a class="search-clear" href="{{ url_for('pages.articles') }}">Limpar busca</a>
 </div>
 {%- else %}
-<p style="text-align: center">No articles found.</p>
+<p style="text-align: center">Nenhum artigo encontrado.</p>
 {%- endif %}

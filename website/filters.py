@@ -35,13 +35,31 @@ _OPTIMIZABLE = re.compile(
 _VECTOR = re.compile(r'\.svg(?:[?#]|$)', re.IGNORECASE)
 
 
+# Spelled out here rather than taken from the locale: Vercel's runtime only
+# has the C locale, so %B would always come out in English.
+MONTHS = (
+    'janeiro',
+    'fevereiro',
+    'março',
+    'abril',
+    'maio',
+    'junho',
+    'julho',
+    'agosto',
+    'setembro',
+    'outubro',
+    'novembro',
+    'dezembro',
+)
+
+
 def format_date(value: datetime) -> str:
     """
-    'October 12, 2024'. The stored timestamps are wall-clock times recorded as
-    UTC, so formatting in UTC keeps the date identical to what was written.
+    '12 de outubro de 2024'. The stored timestamps are wall-clock times recorded
+    as UTC, so formatting in UTC keeps the date identical to what was written.
     """
     value = value.astimezone(UTC)
-    return f'{value:%B} {value.day}, {value.year}'
+    return f'{value.day} de {MONTHS[value.month - 1]} de {value.year}'
 
 
 def minutes_to_read(words: int) -> int:

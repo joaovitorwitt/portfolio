@@ -23,14 +23,14 @@
             <h2 class="project-data-title">{{ project.title }}</h2>
             <p class="project-data-description">{{ project.description }}</p>
             {%- if project.repo_url %}
-            <a href="{{ project.repo_url }}" target="_blank" rel="noopener noreferrer" aria-label="{{ project.title }} on GitHub">
+            <a href="{{ project.repo_url }}" target="_blank" rel="noopener noreferrer" aria-label="{{ project.title }} no GitHub">
               {{ icon('github', style='font-size: 2.5rem; margin-top: 1rem') }}
             </a>
             {%- endif %}
           </div>
         </div>
         <div class="large-button-container" style="margin-top: 2rem">
-          {{ round_button('/projects', 'Return') }}
+          {{ round_button('/projects', 'Voltar') }}
         </div>
       </div>
     </section>

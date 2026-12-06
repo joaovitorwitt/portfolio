@@ -2,17 +2,17 @@
 {#- Expects `article` and `page_url`. share.js wires up the copy-link
     button; the X and LinkedIn links work without any JS. -#}
 <div class="share-buttons">
-  <span class="share-buttons-label">Share this article</span>
+  <span class="share-buttons-label">Compartilhe este artigo</span>
 
   <ul class="list">
     <li class="list-item">
-      <a href="https://twitter.com/intent/tweet?text={{ article.title | uri_component }}&amp;url={{ page_url | uri_component }}" target="_blank" rel="noreferrer" class="list-link" aria-label="Share on X">
+      <a href="https://twitter.com/intent/tweet?text={{ article.title | uri_component }}&amp;url={{ page_url | uri_component }}" target="_blank" rel="noreferrer" class="list-link" aria-label="Compartilhar no X">
         {{ icon('x-twitter', style='font-size: 2rem') }}
       </a>
     </li>
 
     <li class="list-item">
-      <a href="https://www.linkedin.com/sharing/share-offsite/?url={{ page_url | uri_component }}" target="_blank" rel="noreferrer" class="list-link" aria-label="Share on LinkedIn">
+      <a href="https://www.linkedin.com/sharing/share-offsite/?url={{ page_url | uri_component }}" target="_blank" rel="noreferrer" class="list-link" aria-label="Compartilhar no LinkedIn">
         {{ icon('linkedin', style='font-size: 2rem') }}
       </a>
     </li>
@@ -20,7 +20,7 @@
     <li class="list-item">
       {#- All three states are rendered; site.css shows the one matching
           data-status, which share.js sets. #}
-      <button type="button" class="list-link share-copy-button" aria-label="Copy link" data-url="{{ page_url }}" data-status="idle">
+      <button type="button" class="list-link share-copy-button" aria-label="Copiar link" data-url="{{ page_url }}" data-status="idle">
         {{ icon('link', style='font-size: 2rem') }}
         {{ icon('check', style='font-size: 2rem') }}
         {{ icon('triangle-exclamation', style='font-size: 2rem') }}

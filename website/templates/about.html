@@ -23,21 +23,21 @@
     <div class="container">
       <div class="about-me-wrapper">
         <div class="profile-picture">
-          {{ image('/img/profile-picture.jpg', '', width=800, height=800, sizes='(max-width: 540px) 100vw, 540px', class='about-me-picture', style='height: auto', priority=True) }}
+          {{ image('/img/about.jpg', 'Foto de João Vitor Witt', width=958, height=958, sizes='(max-width: 700px) 50vw, 33vw', class='about-me-picture', style='height: auto', priority=True) }}
         </div>
 
         <div class="about-me-data-container">
-          <h3>João Vitor Witt (pronounced: John)</h3>
+          <h1 class="about-me-name">João Vitor Witt</h1>
 
           <p class="about-me-description">
-            I&#39;m enthusiastic about exploring the fields of mathematics,
-            physics, and computer science.
-            <a href="/articles" class="article-redirection"><strong>Check out my articles</strong></a>
+            Sou apaixonado por explorar a matemática, a física e a ciência da
+            computação.
+            <a href="/articles" class="article-redirection"><strong>Confira meus artigos</strong></a>
           </p>
 
           <div class="lower-section-data-container">
             <div class="social-media">
-              <h4 class="about-me-footer">Connect with me</h4>
+              <h2 class="about-me-footer">Me encontre nas redes</h2>
               <ul class="list">
                 <li class="list-item">
                   <a href="https://github.com/joaovitorwitt" target="_blank" class="list-link" rel="noreferrer" aria-label="GitHub">
@@ -72,11 +72,9 @@
             </div>
           </div>
 
-          <button class="download-resume-btn">
-            <a href="/resume/Resume.pdf" download>
-              {{ icon('file', style='font-size: 2.4rem; margin-right: .6rem') }}Download CV
-            </a>
-          </button>
+          <a href="/resume/Resume.pdf" class="download-resume-btn" download>
+            {{ icon('file', style='font-size: 2.4rem; margin-right: .6rem') }}Baixar currículo
+          </a>
         </div>
       </div>
     </div>
