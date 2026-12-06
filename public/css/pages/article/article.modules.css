@@ -25,7 +25,7 @@
   width: 100%;
   height: var(--item-min-height-sm);
   object-fit: cover;
-  object-position: center 10%;
+  object-position: center;
   border-radius: 10px;
 }
 
