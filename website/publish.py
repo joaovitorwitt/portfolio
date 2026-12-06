@@ -17,6 +17,7 @@ import io
 import posixpath
 import re
 import unicodedata
+import xml.etree.ElementTree as ElementTree
 from datetime import UTC, date, datetime, time
 from typing import NamedTuple
 from urllib.parse import unquote
@@ -43,6 +44,26 @@ IMAGE_TYPES = {
     'WEBP': 'image/webp',
     'GIF': 'image/gif',
 }
+SVG_TYPE = 'image/svg+xml'
+
+_SVG_NS = '{http://www.w3.org/2000/svg}'
+_XLINK_HREF = '{http://www.w3.org/1999/xlink}href'
+
+# Anything that could run code if the file were opened on its own, rather than
+# through an <img>, where browsers never run an SVG's scripts.
+_SVG_UNSAFE_TAGS = {'script', 'foreignobject', 'iframe', 'embed', 'object'}
+
+# CSS units in pixels, so width="10cm" still gives a size.
+_SVG_UNITS = {
+    '': 1,
+    'px': 1,
+    'pt': 4 / 3,
+    'pc': 16,
+    'in': 96,
+    'cm': 96 / 2.54,
+    'mm': 96 / 25.4,
+}
+_SVG_LENGTH = re.compile(r'^\s*([0-9]*\.?[0-9]+(?:e[+-]?[0-9]+)?)\s*([a-z]*)\s*$', re.I)
 
 # ![alt](path "title"){attrs}. A path with spaces has to be written as <path>
 # (or with %20), as in CommonMark.
@@ -154,19 +175,115 @@ def image_key(filename: str) -> str:
     return f'{slugify(stem) or "image"}.{ext.lower()}'
 
 
+def _svg_length(value: str | None) -> float | None:
+    """'640', '12.5px' or '10cm' in pixels; None for '100%', 'auto' or nothing."""
+    match = _SVG_LENGTH.match(value or '')
+    if match is None or match.group(2).lower() not in _SVG_UNITS:
+        return None
+
+    length = float(match.group(1)) * _SVG_UNITS[match.group(2).lower()]
+    return length if length > 0 else None
+
+
+def _svg_size(root: ElementTree.Element) -> tuple[int, int] | None:
+    """
+    The size the SVG asks for: width and height, or the viewBox's when they're
+    missing or relative. One of the two plus a viewBox keeps its proportions.
+    """
+    width = _svg_length(root.get('width'))
+    height = _svg_length(root.get('height'))
+
+    box = re.split(r'[\s,]+', (root.get('viewBox') or '').strip())
+    try:
+        box_width, box_height = (
+            (float(box[2]), float(box[3])) if len(box) == 4 else (0, 0)
+        )
+    except ValueError:
+        box_width = box_height = 0
+
+    if box_width > 0 and box_height > 0:
+        if width and not height:
+            height = width * box_height / box_width
+        elif height and not width:
+            width = height * box_width / box_height
+        elif not width and not height:
+            width, height = box_width, box_height
+
+    if not width or not height:
+        return None
+
+    return max(1, round(width)), max(1, round(height))
+
+
+def _inspect_svg(upload: Upload) -> tuple[str, int, int] | None:
+    """
+    (content type, width, height) for an SVG, None if the bytes aren't one,
+    or ImageError if it is one this site won't serve.
+    """
+    head = upload.data[:1024].removeprefix(b'\xef\xbb\xbf').lstrip().lower()
+    if not head.startswith((b'<?xml', b'<svg', b'<!--', b'<!doctype svg')):
+        return None
+
+    # Entities are how an XML file grows a billion times over while parsing.
+    if b'<!entity' in upload.data.lower():
+        raise ImageError(
+            f'{upload.filename} declares XML entities, which is not allowed'
+        )
+
+    try:
+        root = ElementTree.fromstring(upload.data)
+    except ElementTree.ParseError:
+        return None
+
+    if root.tag != f'{_SVG_NS}svg':
+        return None
+
+    for element in root.iter():
+        tag = element.tag.rpartition('}')[2].lower()
+        if tag in _SVG_UNSAFE_TAGS:
+            raise ImageError(
+                f'{upload.filename} contains a <{tag}>, which is not allowed'
+            )
+
+        for name, value in element.attrib.items():
+            if name.rpartition('}')[2].lower().startswith('on'):
+                raise ImageError(
+                    f'{upload.filename} has an event handler ({name}), which is not allowed'
+                )
+            if (name in ('href', _XLINK_HREF)) and not value.strip().startswith(
+                ('#', 'data:image/')
+            ):
+                raise ImageError(
+                    f'{upload.filename} links to {value!r}; an SVG may only link '
+                    'inside itself'
+                )
+
+    size = _svg_size(root)
+    if size is None:
+        raise ImageError(f'{upload.filename} has no width and height or viewBox')
+
+    return SVG_TYPE, *size
+
+
 def inspect_image(upload: Upload) -> tuple[str, int, int]:
     """(content type, width, height), or ImageError if it isn't a known image."""
+    svg = _inspect_svg(upload)
+    if svg is not None:
+        return svg
+
     try:
         with Image.open(io.BytesIO(upload.data)) as image:
             kind = image.format
             width, height = image.size
             image.verify()
     except (UnidentifiedImageError, OSError, SyntaxError, ValueError) as error:
-        raise ImageError(f'{upload.filename} is not a readable image') from error
+        raise ImageError(
+            f'{upload.filename} is not a PNG, JPEG, WebP, GIF or SVG image'
+        ) from error
 
     if kind not in IMAGE_TYPES:
         raise ImageError(
-            f'{upload.filename} is {kind}; use PNG, JPEG, WebP or GIF instead'
+            f'{upload.filename} is {kind}; use PNG, JPEG, WebP, GIF or SVG instead'
         )
 
     return IMAGE_TYPES[kind], width, height

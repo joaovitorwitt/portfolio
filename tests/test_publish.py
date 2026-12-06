@@ -128,13 +128,120 @@ def test_inspect_image_reads_type_and_size_from_the_bytes(kind, content_type):
 
 
 def test_a_renamed_text_file_is_not_an_image():
-    with pytest.raises(publish.ImageError, match='evil.png is not a readable image'):
+    with pytest.raises(
+        publish.ImageError, match='evil.png is not a PNG, JPEG, WebP, GIF or SVG image'
+    ):
         publish.inspect_image(Upload('evil.png', b'<script>alert(1)</script>'))
 
 
 def test_other_image_formats_are_refused():
     with pytest.raises(publish.ImageError, match='BMP'):
         publish.inspect_image(Upload('old.bmp', image_bytes('BMP')))
+
+
+def svg(attrs='viewBox="0 0 640 360"', body='<rect width="10" height="10"/>'):
+    return Upload(
+        'figura.svg',
+        f'<svg xmlns="http://www.w3.org/2000/svg" {attrs}>{body}</svg>'.encode(),
+    )
+
+
+@pytest.mark.parametrize(
+    ('attrs', 'size'),
+    [
+        ('viewBox="0 0 640 360"', (640, 360)),
+        ('viewBox="0,0,640,120.4"', (640, 120)),
+        ('width="320" height="180" viewBox="0 0 640 360"', (320, 180)),
+        ('width="320px" viewBox="0 0 640 360"', (320, 180)),
+        ('height="90" viewBox="0 0 640 360"', (160, 90)),
+        ('width="100%" height="100%" viewBox="0 0 640 360"', (640, 360)),
+        ('width="1in" height="2.54cm"', (96, 96)),
+        ('width="300" height="150"', (300, 150)),
+    ],
+)
+def test_svg_size_comes_from_width_height_or_viewbox(attrs, size):
+    assert publish.inspect_image(svg(attrs)) == ('image/svg+xml', *size)
+
+
+def test_svg_with_an_xml_declaration_comment_and_bom():
+    data = (
+        b'\xef\xbb\xbf<?xml version="1.0" encoding="UTF-8"?>\n<!-- made by hand -->\n'
+        b'<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" '
+        b'"http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">\n'
+        b'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"'
+        b' viewBox="0 0 64 32"><defs><path id="p" d="M0 0h1"/></defs>'
+        b'<use xlink:href="#p"/></svg>'
+    )
+
+    assert publish.inspect_image(Upload('m.svg', data)) == ('image/svg+xml', 64, 32)
+
+
+def test_the_real_article_svgs_are_accepted():
+    data = (
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 120" '
+        'font-family="Georgia, \'Times New Roman\', serif" role="img" '
+        'aria-labelledby="t"><title id="t">Reta numérica</title>'
+        '<defs><marker id="seta" viewBox="0 0 10 10" refX="9" refY="5">'
+        '<path d="M0,0 L10,5 L0,10 z"/></marker></defs>'
+        '<line x1="2" y1="60" x2="638" y2="60" marker-end="url(#seta)"/>'
+        '<text x="220" y="90">0</text></svg>'
+    ).encode()
+
+    assert publish.inspect_image(Upload('reta-numerica.svg', data)) == (
+        'image/svg+xml',
+        640,
+        120,
+    )
+
+
+@pytest.mark.parametrize(
+    ('upload', 'message'),
+    [
+        (svg(body='<script>alert(1)</script>'), 'contains a <script>'),
+        (
+            svg(body='<foreignObject><div/></foreignObject>'),
+            'contains a <foreignobject>',
+        ),
+        (svg(body='<rect onclick="alert(1)"/>'), 'event handler'),
+        (svg('viewBox="0 0 1 1" onload="alert(1)"'), 'event handler'),
+        (svg(body='<a href="javascript:alert(1)"><rect/></a>'), 'may only link inside'),
+        (
+            svg(
+                'xmlns:x="http://www.w3.org/1999/xlink" viewBox="0 0 1 1"',
+                '<image x:href="https://evil.example/a.png"/>',
+            ),
+            'may only link inside',
+        ),
+        (svg(attrs=''), 'has no width and height or viewBox'),
+        (svg('width="100%"'), 'has no width and height or viewBox'),
+        (
+            Upload(
+                'bomb.svg',
+                b'<?xml version="1.0"?><!DOCTYPE svg [<!ENTITY a "aaaa">]>'
+                b'<svg xmlns="http://www.w3.org/2000/svg">&a;</svg>',
+            ),
+            'declares XML entities',
+        ),
+    ],
+)
+def test_unsafe_or_sizeless_svgs_are_refused(upload, message):
+    with pytest.raises(publish.ImageError, match=message):
+        publish.inspect_image(upload)
+
+
+@pytest.mark.parametrize(
+    'data',
+    [
+        b'<svg><rect/></svg>',
+        b'<html xmlns="http://www.w3.org/2000/svg"></html>',
+        b'<svg xmlns="http://www.w3.org/2000/svg"',
+    ],
+)
+def test_xml_that_is_not_a_proper_svg_is_not_an_image(data):
+    with pytest.raises(
+        publish.ImageError, match='is not a PNG, JPEG, WebP, GIF or SVG'
+    ):
+        publish.inspect_image(Upload('x.svg', data))
 
 
 def test_blob_pathname_keeps_the_name_and_adds_the_content_hash():
