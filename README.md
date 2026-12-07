@@ -88,20 +88,15 @@ sanitised with `nh3` against a fixed allow-list, raw HTML included, so nothing i
 the Markdown can run a script. `## ` and `### ` headings get an id and a `#` link,
 and a page with at least three of them shows a table of contents.
 
-To convert the legacy HTML, or to render everything again after changing the
-renderer:
+To render everything again after changing the renderer:
 
 ```bash
-python scripts/html_to_markdown.py --dry-run  # writes backups/markdown/, reads the database
-python scripts/html_to_markdown.py --apply    # copies the table, then stores everything
-python scripts/render_all.py --dry-run        # lists the rows that would change
-python scripts/render_all.py --apply          # copies the table, then stores them
+python scripts/render_all.py --dry-run  # lists the rows that would change
+python scripts/render_all.py --apply    # copies the table, then stores them
 ```
 
-`html_to_markdown.py` stops without writing if any article loses a word, an
-equation, an image, a link or bold text. Hand-written changes, such as captions
-and formula images written out as TeX, are in `scripts/article_fixes.py`. Neither
-`--apply` touches `content` or `updated_at`: rendering again isn't an edit.
+`--apply` touches neither `content` nor `updated_at`: rendering again isn't an
+edit.
 
 ## Admin
 

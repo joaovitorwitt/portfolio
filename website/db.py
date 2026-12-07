@@ -309,19 +309,10 @@ class ContentImages:
 
 class ContentMarkdown:
     """
-    Write access for the Markdown scripts in scripts/. Neither the legacy `content`
-    column nor updated_at changes: rendering an article again isn't an edit, and
+    Write access for scripts/render_all.py. Neither the legacy `content` column
+    nor updated_at changes: rendering an article again isn't an edit, and
     the page would otherwise claim it was updated.
     """
-
-    def legacy_articles(self) -> list[dict]:
-        """A dry run may come before migration 004, so no new columns here."""
-        query = (
-            "SELECT id, slug, content FROM content WHERE kind = 'article' ORDER BY slug"
-        )
-
-        with get_pool().connection() as conn:
-            return conn.execute(query).fetchall()
 
     def sources(self) -> list[dict]:
         query = (
