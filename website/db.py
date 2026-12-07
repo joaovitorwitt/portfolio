@@ -267,6 +267,13 @@ class ContentImages:
         with get_pool().connection() as conn:
             return conn.execute(query).fetchall()
 
+    def usage(self) -> list[dict]:
+        """Every column that can point at an image, for scripts/retire_images.py."""
+        query = 'SELECT kind, slug, image_url, content, body_md FROM content'
+
+        with get_pool().connection() as conn:
+            return conn.execute(query).fetchall()
+
     def rows(self) -> list[dict]:
         query = (
             'SELECT id, kind, slug, image_url, image_width, image_height, content '

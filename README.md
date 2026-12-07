@@ -207,6 +207,18 @@ python scripts/migrate_images.py --apply    # upload, copy the table, rewrite it
 `--apply` first copies `content` to `content_backup_<yyyymmdd>`, then rewrites
 every row in one transaction, and rolls back if any Cloudinary URL is left.
 
+The English articles deleted in #21 still had images in Blob, under
+`images/article/<slug>/` for each slug in `RETIRED_ARTICLES`
+(`website/views.py`). To remove them:
+
+```bash
+python scripts/retire_images.py --dry-run  # list, back up to backups/retired_images/
+python scripts/retire_images.py --apply     # the same, then delete from Blob
+```
+
+`--apply` deletes nothing if any row still mentions one of the images, or if
+any file is missing from the backup or differs from it.
+
 ## Deployment
 
 Vercel deploys every push through its GitHub integration: `main` goes to
