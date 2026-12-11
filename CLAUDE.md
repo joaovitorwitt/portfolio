@@ -35,7 +35,10 @@ check `git log` and merged PRs for what earlier features changed.
 3. `./run.sh test` and `./run.sh lint` must pass.
 4. Push and open a PR that closes the issue. List under **Manual steps** anything
    the owner must do: secrets, dashboard setup, migrations, data scripts.
-5. Stop there. Only the owner decides when to merge.
+5. Merge it yourself once tests, lint and CI pass, with no need to ask. Merging
+   deploys to production, so don't merge while the PR has **Manual steps** the
+   owner hasn't done yet (a migration, a secret): say what is waiting instead.
+   The production database rule above still holds.
 
 The owner often works from a phone: batch questions, keep them answerable in one
 line, and list anything that needs the desktop up front.
@@ -43,7 +46,7 @@ line, and list anything that needs the desktop up front.
 ## Commits and PRs
 
 - Commits are authored by the owner alone: no `Co-Authored-By` trailer, and no
-  other line crediting Claude, in commit messages.
+  other line crediting Claude, in commit messages or PR descriptions.
 
 ## Conventions
 
