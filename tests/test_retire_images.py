@@ -24,8 +24,8 @@ def usage_row(**overrides) -> dict:
         'kind': 'article',
         'slug': 'new',
         'image_url': None,
-        'content': None,
         'body_md': None,
+        'body_html': None,
     } | overrides
 
 
@@ -41,7 +41,7 @@ def test_still_used_finds_covers_and_inline_images():
     rows = [
         usage_row(slug='a', image_url=COVER['url']),
         usage_row(slug='b', body_md=f'![x]({FIGURE["url"]})'),
-        usage_row(slug='c', content='nothing here'),
+        usage_row(slug='c', body_html='nothing here'),
     ]
 
     assert still_used([COVER, FIGURE], rows) == {

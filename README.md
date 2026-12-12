@@ -14,14 +14,17 @@ website/
   __init__.py       create_app()
   views.py          page routes, rss.xml, sitemap.xml
   admin.py          the admin area under /admin
-  auth.py           admin login: password hashes, lockout, session, CSRF
+  api.py            POST /api/articles, for the articles repository
+  saving.py         checks and saves an article, for the admin and the API
+  auth.py           admin login: password hashes, lockout, session, CSRF;
+                    the API's token
   publish.py        turns an uploaded artigo.md and its images into a row
   db.py             connection pool, ContentRepository and the admin's writes
   markdown.py       renders Markdown to safe HTML, when saving
   templates/        Jinja templates
 public/             static files (css, js, img, resume), served at the site root
 migrations/         SQL schema, applied by hand in order
-scripts/            one-off maintenance scripts
+scripts/            maintenance scripts
 ```
 
 Static files live in `public/` rather than Flask's `static/`, because Vercel
@@ -55,20 +58,11 @@ On Vercel, `DATABASE_URL` must be Supabase's **transaction pooler** URI
 statements. Each function instance keeps a small pool (`POOL_MAX_SIZE`,
 default 2).
 
-To import articles from a JSON export:
-
-```bash
-python scripts/import_articles.py --dry-run
-python scripts/import_articles.py
-```
-
 ## Articles
 
 An article's source is the Markdown in `body_md`. Saving renders it once, through
 `website/markdown.py`, into `body_html`, `has_math`, `toc`, `word_count` and
-`body_text`, and
-pages only read those, so rendering costs nothing per request. An article with no
-`body_html` falls back to the legacy HTML in `content`.
+`body_text`, and pages only read those, so rendering costs nothing per request.
 
 The renderer is in `requirements.txt`, because the admin renders on save.
 
@@ -95,8 +89,8 @@ python scripts/render_all.py --dry-run  # lists the rows that would change
 python scripts/render_all.py --apply    # copies the table, then stores them
 ```
 
-`--apply` touches neither `content` nor `updated_at`: rendering again isn't an
-edit.
+`--apply` first copies `content` to `content_backup_<yyyymmdd>`. It doesn't touch
+`updated_at`: rendering again isn't an edit.
 
 ## Admin
 
@@ -158,6 +152,47 @@ To create the account, or set a new password and unlock it:
 python scripts/create_admin.py   # asks for the username and password
 ```
 
+## Publishing API
+
+`POST /api/articles` publishes an article without the admin form. A GitHub
+Action in [joaovitorwitt/articles](https://github.com/joaovitorwitt/articles)
+calls it when an article is merged. It shares the admin's save
+(`website/saving.py`), so the fields, images, dates and warnings work as
+described above.
+
+The request is `multipart/form-data`, with the header
+`Authorization: Bearer <token>`:
+
+| Field | Value |
+| --- | --- |
+| `slug` | required. An article that has it is updated, otherwise one is created |
+| `markdown` | required, the `artigo.md` file |
+| `images[]` | one per image the Markdown references |
+| `cover` | the cover, not an SVG. Without it an update keeps the current one |
+
+| Status | Body |
+| --- | --- |
+| `201` created, `200` updated | `{"id", "slug", "url", "created", "warnings": []}` |
+| `400` something in the article is wrong; nothing saved | `{"errors": []}` |
+| `401` missing or wrong token, or `PUBLISH_TOKEN_HASH` isn't set | `{"errors": []}` |
+| `413` over 4.5 MB | `{"errors": []}`, or Vercel's own text when it refuses first |
+| `502` Vercel Blob failed; nothing saved, so try again | `{"errors": []}` |
+
+An update replaces the title, description, tags and text with the file's, so
+edits typed in the admin are lost unless they're in the articles repository too.
+It leaves a hidden article hidden, with a warning. Images that haven't changed
+aren't uploaded again.
+
+To create the token, or replace it:
+
+```bash
+python scripts/create_publish_token.py   # prints the token and its hash
+```
+
+The hash goes in Vercel as `PUBLISH_TOKEN_HASH` (Production), followed by a
+redeploy, and the token in the articles repository as the Actions secret
+`PORTFOLIO_PUBLISH_TOKEN`. The old token stops working with that redeploy.
+
 ## Search
 
 `/articles?q=…` searches with Postgres full-text search, and `&tag=…` narrows the
@@ -191,21 +226,9 @@ resized AVIF/WebP copies. Locally that endpoint doesn't exist, so images load
 straight from their Blob URLs and no Vercel service is needed.
 
 Cover sizes are stored in `image_width` and `image_height`; inline images carry
-theirs in the Markdown or legacy markup. Images uploaded through the admin keep
+theirs in the Markdown. Images uploaded through the admin keep
 their file name: `images/article/<slug>/<name>-<sha256-12>.<ext>`. A new store means updating `remotePatterns` in
 `vercel.json`.
-
-To move images from Cloudinary (`pip` installs what these need with
-`./run.sh install`):
-
-```bash
-python scripts/export_images.py             # backup to backups/images/, read-only
-python scripts/migrate_images.py --dry-run  # print the changes, no writes
-python scripts/migrate_images.py --apply    # upload, copy the table, rewrite it
-```
-
-`--apply` first copies `content` to `content_backup_<yyyymmdd>`, then rewrites
-every row in one transaction, and rolls back if any Cloudinary URL is left.
 
 The English articles deleted in #21 still had images in Blob, under
 `images/article/<slug>/` for each slug in `RETIRED_ARTICLES`
@@ -234,8 +257,9 @@ Project environment variables:
 | `DATABASE_URL` | Supabase transaction pooler URI (port 6543) |
 | `USE_TRANSACTION_POOLER` | `1` |
 | `SITE_URL` | optional; defaults to the project's production domain |
-| `BLOB_READ_WRITE_TOKEN` | Vercel Blob store token, set by connecting the store to the project; the admin uploads with it, and the scripts read it from the local `.env` |
+| `BLOB_READ_WRITE_TOKEN` | Vercel Blob store token, set by connecting the store to the project; the admin uploads with it |
 | `SECRET_KEY` | 32+ random bytes that sign the admin session, for Production and Preview. Without it the app won't start on Vercel |
+| `PUBLISH_TOKEN_HASH` | SHA-256 of the token for `POST /api/articles`, for Production. Without it the endpoint refuses every request |
 | `VERCEL_API_TOKEN` | token scoped to this project (vercel.com/account/tokens), so the admin can clear the CDN cache after a save. Also in the local `.env` |
 | `VERCEL_PROJECT_ID` | Settings -> General -> Project ID. Also in the local `.env` |
 | `VERCEL_TEAM_ID` | only for a token not scoped to a team or project |

@@ -73,7 +73,7 @@ class RecordingConnection:
         return False
 
 
-def test_applying_backs_up_first_and_leaves_content_and_updated_at_alone(monkeypatch):
+def test_applying_backs_up_first_and_leaves_updated_at_alone(monkeypatch):
     fake = RecordingConnection()
     monkeypatch.setattr(website.db, 'get_pool', lambda: fake)
     row = {
@@ -94,6 +94,5 @@ def test_applying_backs_up_first_and_leaves_content_and_updated_at_alone(monkeyp
     assert 'ENABLE ROW LEVEL SECURITY' in str(enable[0])
     assert 'UPDATE content' in update[0]
     assert 'updated_at' not in update[0]
-    assert ' content =' not in update[0]
     assert isinstance(update[1]['toc'], Jsonb)
     assert 'body_text = %(body_text)s' in update[0]

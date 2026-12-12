@@ -65,7 +65,7 @@ def still_used(blobs: list[dict], rows: list[dict]) -> dict[str, list[str]]:
             for row in rows
             if any(
                 blob['url'] in (row[column] or '')
-                for column in ('image_url', 'content', 'body_md')
+                for column in ('image_url', 'body_md', 'body_html')
             )
         ]
         if owners:

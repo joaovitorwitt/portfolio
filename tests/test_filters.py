@@ -13,7 +13,7 @@ from website.filters import (
     format_date,
     img_srcset,
     img_url,
-    reading_time,
+    minutes_to_read,
     responsive_images,
     uri_component,
 )
@@ -39,16 +39,8 @@ def test_format_date_keeps_midday_utc_on_its_day():
     ('words', 'minutes'),
     [(0, 1), (10, 1), (299, 1), (300, 2), (500, 3), (1000, 5)],
 )
-def test_reading_time_rounds_half_up_and_is_at_least_one(words, minutes):
-    assert reading_time(' '.join(['word'] * words)) == minutes
-
-
-def test_reading_time_ignores_tags():
-    assert reading_time('<p class="a b c d">' + 'word ' * 300 + '</p>') == 2
-
-
-def test_reading_time_does_not_join_words_across_tags():
-    assert reading_time('<p>' + 'word</p><p>' * 300) == 2
+def test_minutes_to_read_rounds_half_up_and_is_at_least_one(words, minutes):
+    assert minutes_to_read(words) == minutes
 
 
 BLOB_IMAGE = f'{BLOB_URL}/images/article/slug/abc.png'

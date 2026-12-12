@@ -380,6 +380,7 @@ def test_admin_values_never_reach_the_statement_text(connection):
     AdminUsers().get(hostile)
     AdminUsers().save(hostile, hostile)
     ArticleAdmin().slug_taken(hostile)
+    ArticleAdmin().get_by_slug(hostile)
     ArticleAdmin().update(1, article_fields(title=hostile, slug=hostile))
 
     for query, _ in connection.calls:
@@ -397,6 +398,7 @@ def test_hiding_only_touches_articles_and_never_updated_at(connection):
 def test_admin_reads_include_hidden_rows_and_say_which(connection):
     ArticleAdmin().rows()
     ArticleAdmin().get(9)
+    ArticleAdmin().get_by_slug('s')
 
     for query, _params in connection.calls:
         assert 'hidden' in query

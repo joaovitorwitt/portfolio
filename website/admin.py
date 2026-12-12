@@ -4,7 +4,6 @@ articles by uploading their Markdown file and images. create_app() marks every r
 here private and no-store.
 """
 
-import logging
 from datetime import UTC, datetime
 
 from flask import (
@@ -17,13 +16,10 @@ from flask import (
     session,
     url_for,
 )
-from psycopg.errors import UniqueViolation
 
 import settings
-from website import auth, cache, publish
+from website import auth, cache, publish, saving
 from website.db import AdminUsers, ArticleAdmin
-
-log = logging.getLogger(__name__)
 
 bp = Blueprint('admin', __name__)
 
@@ -38,23 +34,15 @@ def clock() -> datetime:
 
 
 def clear_site_cache(done: str, live: str = 'It is live on the site now.') -> None:
-    """
-    Clears the CDN after a change and says how it went. A failure never undoes
-    the change: the page then catches up within the usual cache time.
-    """
-    minutes = settings.CACHE_MAX_AGE // 60
-    try:
-        purge()
-    except cache.PurgeError as error:
-        log.warning('cache purge failed: %s', error)
-        flash(
-            f'{done} The site cache could not be cleared ({error}), so the '
-            f'change shows within {minutes} minutes.',
-            'warning',
-        )
-        return
+    """Clears the CDN after a change and says how it went."""
+    flash_change(done, live, cache.try_purge(purge))
 
-    flash(f'{done} {live}', 'success')
+
+def flash_change(done: str, live: str, cache_error: str | None) -> None:
+    if cache_error:
+        flash(f'{done} {cache_error}', 'warning')
+    else:
+        flash(f'{done} {live}', 'success')
 
 
 @bp.before_request
@@ -224,135 +212,41 @@ def render_form(existing: dict | None, values: dict, errors: list[str], status=2
     )
 
 
-def read_uploads(name: str) -> list[publish.Upload]:
-    return [
-        publish.Upload(file.filename, file.read())
-        for file in request.files.getlist(name)
-        if file.filename
-    ]
-
-
 def save_article(existing: dict | None):
-    """
-    Checks everything first and uploads images only once nothing is wrong, so
-    a rejected form leaves no files behind. A value typed in the form wins
-    over the front matter.
-    """
+    """Saves what the form sent. A typed value wins over the front matter."""
     form = request.form
-    errors = []
-
-    markdown = None
     markdown_file = request.files.get('markdown')
-    if markdown_file and markdown_file.filename:
-        try:
-            markdown = publish.normalise_newlines(
-                markdown_file.read().decode('utf-8-sig')
-            )
-        except UnicodeDecodeError:
-            errors.append('The Markdown file is not UTF-8 text.')
-    elif existing is None or not existing['body_md']:
-        errors.append("Choose the article's .md file.")
-
-    fields = publish.front_matter(markdown) if markdown else {}
-    title = form.get('title', '').strip() or publish.field_text(fields, 'titulo')
-    description = form.get('description', '').strip() or publish.field_text(
-        fields, 'descricao'
-    )
-    tags = publish.parse_tags(form.get('tags', '')) or publish.parse_tags(
-        fields.get('tags', '')
-    )
-    typed_date = form.get('date', '').strip()
-    typed_when = publish.parse_date(typed_date)
-    if typed_date and typed_when is None:
-        errors.append(f'"{typed_date}" is not a date and time.')
+    covers = publish.read_uploads(request.files.getlist('cover'))
     now = clock()
-    published = publish_time(
-        typed_when or publish.parse_date(fields.get('data', '')), existing, now
+    result = saving.save_article(
+        saving.Submission(
+            markdown=(
+                markdown_file.read()
+                if markdown_file and markdown_file.filename
+                else None
+            ),
+            images=publish.read_uploads(request.files.getlist('images')),
+            cover=covers[0] if covers else None,
+            slug=form.get('slug', ''),
+            title=form.get('title', ''),
+            description=form.get('description', ''),
+            tags=form.get('tags', ''),
+            date=form.get('date', ''),
+        ),
+        existing,
+        articles=articles,
+        uploader=uploader,
+        purge=purge,
+        now=now,
     )
-    slug = form.get('slug', '').strip().lower() or publish.slugify(title)
+    if result.errors:
+        status = 502 if result.upload_failed else 400
+        return render_form(existing, result.values, result.errors, status=status)
 
-    values = {
-        'title': title,
-        'slug': slug,
-        'description': description,
-        'tags': ', '.join(tags),
-        'date': (
-            publish.form_datetime(published)
-            if typed_when or not typed_date
-            else typed_date
-        ),
-    }
-    existing_id = existing['id'] if existing else None
-
-    if not title:
-        errors.append('The title is empty.')
-    if not publish.SLUG.match(slug):
-        errors.append('The slug may only have lowercase letters, digits and dashes.')
-    elif articles.slug_taken(slug, existing_id):
-        errors.append(f'Another article already uses the slug "{slug}".')
-    if markdown is not None and not publish.body_without_front_matter(markdown).strip():
-        errors.append('The Markdown file has no text after the front matter.')
-
-    images = read_uploads('images')
-    covers = read_uploads('cover')
-    for upload, is_cover in [(u, False) for u in images] + [(u, True) for u in covers]:
-        try:
-            content_type, _, _ = publish.inspect_image(upload)
-        except publish.ImageError as error:
-            errors.append(f'{error}.')
-            continue
-
-        # Link previews on social sites and in chat apps don't show SVG.
-        if is_cover and content_type == publish.SVG_TYPE:
-            errors.append(
-                f'{upload.filename} is an SVG; the cover has to be PNG, JPEG, '
-                'WebP or GIF.'
-            )
-
-    if errors:
-        return render_form(existing, values, errors, status=400)
-
-    body = markdown if markdown is not None else existing['body_md']
-    known = publish.stored_images(existing['body_md']) if existing else {}
-    try:
-        for upload in images:
-            known[publish.image_key(upload.filename)] = publish.store_image(
-                upload, slug, uploader
-            )
-        cover = publish.store_image(covers[0], slug, uploader) if covers else None
-    except Exception:
-        log.exception('image upload failed')
-        errors.append('Uploading the images to Vercel Blob failed. Try again.')
-        return render_form(existing, values, errors, status=502)
-
-    body, missing = publish.link_images(body, known)
-    row = publish.rendered_fields(body) | {
-        'title': title,
-        'slug': slug,
-        'description': description,
-        'tags': tags,
-        'image_url': cover.url if cover else (existing or {}).get('image_url'),
-        'image_width': cover.width if cover else (existing or {}).get('image_width'),
-        'image_height': (
-            cover.height if cover else (existing or {}).get('image_height')
-        ),
-        'created_at': published,
-    }
-
-    try:
-        if existing:
-            articles.update(existing['id'], row)
-            article_id = existing['id']
-        else:
-            article_id = articles.create(row)
-    except UniqueViolation:
-        errors.append(f'Another article already uses the slug "{slug}".')
-        return render_form(existing, values, errors, status=400)
-
-    for warning in save_warnings(fields, description, row['body_html'], missing):
+    for warning in result.warnings:
         flash(warning, 'warning')
-    clear_site_cache('Saved.', live_message(published, now))
-    return redirect(url_for('admin.edit_article', article_id=article_id))
+    flash_change('Saved.', live_message(result.published, now), result.cache_error)
+    return redirect(url_for('admin.edit_article', article_id=result.article_id))
 
 
 def live_message(published: datetime, now: datetime) -> str:
@@ -364,49 +258,3 @@ def live_message(published: datetime, now: datetime) -> str:
         )
 
     return 'It is live on the site now.'
-
-
-def publish_time(
-    when: publish.PublishDate | None, existing: dict | None, now: datetime
-) -> datetime:
-    """
-    When the article goes live. The same date and time as before keeps the exact
-    moment, and with it the order. No date at all keeps the article's, or
-    publishes a new one now.
-    """
-    if existing and (
-        when is None or publish.same_publish_date(when, existing['created_at'])
-    ):
-        return existing['created_at']
-    if when is None:
-        return now.replace(microsecond=0)
-
-    return publish.publish_datetime(when, now)
-
-
-def save_warnings(
-    fields: dict, description: str, body_html: str, missing: list[str]
-) -> list[str]:
-    """Things worth a second look that don't stop the save."""
-    warnings = []
-    if missing:
-        warnings.append(
-            f'No image uploaded for {", ".join(missing)}. Add it through Edit.'
-        )
-
-    status = publish.field_text(fields, 'status')
-    if status and status != publish.READY_STATUS:
-        warnings.append(
-            f'The front matter says status: {status}, not {publish.READY_STATUS}.'
-        )
-
-    if len(description) > publish.DESCRIPTION_LIMIT:
-        warnings.append(
-            f'The description has {len(description)} characters; search engines '
-            f'cut it at about {publish.DESCRIPTION_LIMIT}.'
-        )
-
-    if publish.has_math_errors(body_html):
-        warnings.append('An equation could not be converted; it shows as TeX.')
-
-    return warnings

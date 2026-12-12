@@ -74,3 +74,22 @@ def purge_pages(opener=urllib.request.urlopen) -> None:
             raise PurgeError(f'Vercel answered {error.code} for {target}') from error
         except (urllib.error.URLError, TimeoutError) as error:
             raise PurgeError(f'could not reach Vercel: {error}') from error
+
+
+def try_purge(purge=purge_pages) -> str | None:
+    """
+    Clears the cache after a change. A failure never undoes the change, since
+    the pages catch up within the usual cache time, so this returns what to tell
+    the author instead of raising. None when it worked.
+    """
+    try:
+        purge()
+    except PurgeError as error:
+        log.warning('cache purge failed: %s', error)
+        minutes = settings.CACHE_MAX_AGE // 60
+        return (
+            f'The site cache could not be cleared ({error}), so the change shows '
+            f'within {minutes} minutes.'
+        )
+
+    return None

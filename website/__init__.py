@@ -123,10 +123,12 @@ def create_app() -> Flask:
 
     from website import filters
     from website.admin import bp as admin_bp
+    from website.api import bp as api_bp
     from website.views import bp
 
     filters.register(app)
     app.register_blueprint(bp)
     app.register_blueprint(admin_bp, url_prefix=ADMIN_PREFIX)
+    app.register_blueprint(api_bp, url_prefix='/api')
 
     return app

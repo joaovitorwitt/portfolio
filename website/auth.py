@@ -1,10 +1,13 @@
 """
 The admin login: password hashes, the lockout, the session and CSRF tokens.
 
+It also checks the token that machines send to /api (see website/api.py).
+
 The session is Flask's signed cookie, so no server memory is involved: any
 function instance can check it. CSRF tokens live in that same session.
 """
 
+import hashlib
 import hmac
 import secrets
 from functools import lru_cache, wraps
@@ -98,3 +101,22 @@ def check_csrf() -> None:
     sent = request.form.get(CSRF_FIELD, '')
     if not expected or not hmac.compare_digest(sent, expected):
         abort(400, 'The form expired or did not come from this site. Reload it.')
+
+
+def hash_token(token: str) -> str:
+    """
+    Plain SHA-256: a publish token is 32 random bytes, so there is nothing to
+    guess and no need for a slow, salted hash as there is with passwords.
+    """
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+def valid_publish_token(authorization: str) -> bool:
+    """Whether an Authorization header carries the token in PUBLISH_TOKEN_HASH."""
+    scheme, _, token = authorization.partition(' ')
+    token = token.strip()
+    expected = settings.PUBLISH_TOKEN_HASH
+    if not expected or not token or scheme.lower() != 'bearer':
+        return False
+
+    return hmac.compare_digest(hash_token(token).encode(), expected.encode())
