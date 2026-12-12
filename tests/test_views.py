@@ -222,6 +222,7 @@ def test_the_stored_body_is_shown_without_any_math_script(monkeypatch, rows):
 
 def test_inline_images_in_rendered_bodies_are_resized_on_vercel(monkeypatch, rows):
     monkeypatch.setattr(settings, 'ON_VERCEL', True)
+    monkeypatch.setattr(settings, 'SECRET_KEY', 'x' * 64)
     src = f'{BLOB_URL}/images/article/newest/inline.png'
 
     html = article_with(
