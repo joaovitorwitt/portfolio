@@ -77,6 +77,13 @@ class FakeArticles:
         row = self.by_id.get(article_id)
         return dict(row) if row else None
 
+    def get_by_slug(self, slug):
+        for row in self.by_id.values():
+            if row['slug'] == slug:
+                return dict(row)
+
+        return None
+
     def slug_taken(self, slug, exclude_id=None):
         return any(
             row['slug'] == slug and row['id'] != exclude_id
@@ -88,6 +95,7 @@ class FakeArticles:
         article_id = max(self.by_id, default=0) + 1
         self.by_id[article_id] = fields | {
             'id': article_id,
+            'hidden': False,
             'updated_at': fields['created_at'],
         }
         self.saved.append(fields)

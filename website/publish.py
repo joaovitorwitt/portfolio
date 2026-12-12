@@ -18,6 +18,7 @@ import posixpath
 import re
 import unicodedata
 import xml.etree.ElementTree as ElementTree
+from collections.abc import Iterable
 from datetime import UTC, date, datetime, time
 from typing import NamedTuple
 from urllib.parse import unquote
@@ -86,6 +87,11 @@ BLOB_CACHE_MAX_AGE = 31536000
 class Upload(NamedTuple):
     filename: str
     data: bytes
+
+
+def read_uploads(files) -> list[Upload]:
+    """The files of a multipart field. An empty file input sends a nameless one."""
+    return [Upload(file.filename, file.read()) for file in files if file.filename]
 
 
 class StoredImage(NamedTuple):
@@ -373,10 +379,20 @@ def upload_to_blob(pathname: str, data: bytes, content_type: str) -> str:
     return result.url
 
 
-def store_image(upload: Upload, slug: str, uploader=upload_to_blob) -> StoredImage:
+def store_image(
+    upload: Upload, slug: str, uploader=upload_to_blob, uploaded: Iterable[str] = ()
+) -> StoredImage:
+    """
+    Uploads an image, unless one of the `uploaded` URLs already holds the same
+    file: the path has the content hash, so the same path means the same bytes.
+    """
     content_type, width, height = inspect_image(upload)
-    url = uploader(blob_pathname(slug, upload), upload.data, content_type)
-    return StoredImage(url, width, height)
+    pathname = blob_pathname(slug, upload)
+    for url in uploaded:
+        if url.endswith(f'/{pathname}'):
+            return StoredImage(url, width, height)
+
+    return StoredImage(uploader(pathname, upload.data, content_type), width, height)
 
 
 def _ref_path(match: re.Match) -> str:
@@ -413,6 +429,12 @@ def stored_images(markdown: str) -> dict[str, StoredImage]:
             found[key] = StoredImage(url, int(size.group(1)), int(size.group(2)))
 
     return found
+
+
+def stored_urls(markdown: str) -> list[str]:
+    """Every image URL an earlier save wrote, whatever attributes follow it."""
+    urls = [_ref_path(match) for match in IMAGE_REF.finditer(markdown)]
+    return [url for url in urls if _STORED_IMAGE.search(url)]
 
 
 def link_images(markdown: str, images: dict[str, StoredImage]) -> tuple[str, list[str]]:

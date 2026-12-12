@@ -470,6 +470,16 @@ class ArticleAdmin:
         with get_pool().connection() as conn:
             return conn.execute(query, (article_id,)).fetchone()
 
+    def get_by_slug(self, slug: str) -> dict | None:
+        """Hidden and scheduled articles included, unlike ContentRepository's."""
+        query = (
+            f'SELECT {_ADMIN_ARTICLE_COLUMNS} FROM content '
+            "WHERE kind = 'article' AND slug = %s"
+        )
+
+        with get_pool().connection() as conn:
+            return conn.execute(query, (slug,)).fetchone()
+
     def slug_taken(self, slug: str, exclude_id: int | None = None) -> bool:
         query = (
             "SELECT 1 FROM content WHERE kind = 'article' AND slug = %s "
