@@ -42,7 +42,9 @@ RETIRED_ARTICLES: dict[str, str | None] = {
     'perhaps-humanity-will-never-reach-the-stars': None,
     'how-the-laws-of-newton-shape-our-reality': None,
     'how-the-measurement-of-units-changed-physics': None,
-    'kinematics-in-one-dimension': None,
+    'kinematics-in-one-dimension': (
+        'qual-cai-primeiro-o-martelo-ou-a-pena-cinematica-em-uma-dimensao'
+    ),
 }
 
 

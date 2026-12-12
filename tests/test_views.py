@@ -559,7 +559,10 @@ def test_the_deleted_articles_are_all_listed():
     assert len(website.views.RETIRED_ARTICLES) == 14
 
 
-@pytest.mark.parametrize('slug', sorted(website.views.RETIRED_ARTICLES))
+@pytest.mark.parametrize(
+    'slug',
+    sorted(slug for slug, new in website.views.RETIRED_ARTICLES.items() if not new),
+)
 def test_a_deleted_article_without_a_replacement_is_gone(client, slug):
     response = client.get(f'/articles/{slug}')
 
