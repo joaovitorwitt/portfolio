@@ -47,6 +47,8 @@ cp .env.example .env      # then fill in DATABASE_URL
 `run.sh` uses `.venv` automatically, so the venv doesn't need to be activated.
 On Windows, run it from Git Bash.
 
+CI (GitHub Actions) runs `./run.sh lint` and `./run.sh test` on every PR and push to `main`.
+
 ## Database
 
 There is one `content` table holding both articles (`kind = 'article'`) and
