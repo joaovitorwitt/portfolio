@@ -101,6 +101,11 @@ ADMIN_SESSION_HOURS = 8
 ADMIN_MAX_ATTEMPTS = 5
 ADMIN_LOCK_MINUTES = 15
 
+# SHA-256 of the token that lets the articles repository publish through
+# POST /api/articles. scripts/create_publish_token.py makes both. Without it the
+# endpoint refuses every request.
+PUBLISH_TOKEN_HASH = os.environ.get('PUBLISH_TOKEN_HASH', '').strip().lower()
+
 # Vercel refuses request bodies above 4.5 MB before they reach the function.
 # The same cap locally means an upload that works here works there too.
 MAX_UPLOAD_BYTES = 4_500_000

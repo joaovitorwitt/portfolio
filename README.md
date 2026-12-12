@@ -14,7 +14,10 @@ website/
   __init__.py       create_app()
   views.py          page routes, rss.xml, sitemap.xml
   admin.py          the admin area under /admin
-  auth.py           admin login: password hashes, lockout, session, CSRF
+  api.py            POST /api/articles, for the articles repository
+  saving.py         checks and saves an article, for the admin and the API
+  auth.py           admin login: password hashes, lockout, session, CSRF;
+                    the API's token
   publish.py        turns an uploaded artigo.md and its images into a row
   db.py             connection pool, ContentRepository and the admin's writes
   markdown.py       renders Markdown to safe HTML, when saving
@@ -163,6 +166,47 @@ To create the account, or set a new password and unlock it:
 python scripts/create_admin.py   # asks for the username and password
 ```
 
+## Publishing API
+
+`POST /api/articles` publishes an article without the admin form. A GitHub
+Action in [joaovitorwitt/articles](https://github.com/joaovitorwitt/articles)
+calls it when an article is merged. It shares the admin's save
+(`website/saving.py`), so the fields, images, dates and warnings work as
+described above.
+
+The request is `multipart/form-data`, with the header
+`Authorization: Bearer <token>`:
+
+| Field | Value |
+| --- | --- |
+| `slug` | required. An article that has it is updated, otherwise one is created |
+| `markdown` | required, the `artigo.md` file |
+| `images[]` | one per image the Markdown references |
+| `cover` | the cover, not an SVG. Without it an update keeps the current one |
+
+| Status | Body |
+| --- | --- |
+| `201` created, `200` updated | `{"id", "slug", "url", "created", "warnings": []}` |
+| `400` something in the article is wrong; nothing saved | `{"errors": []}` |
+| `401` missing or wrong token, or `PUBLISH_TOKEN_HASH` isn't set | `{"errors": []}` |
+| `413` over 4.5 MB | `{"errors": []}`, or Vercel's own text when it refuses first |
+| `502` Vercel Blob failed; nothing saved, so try again | `{"errors": []}` |
+
+An update replaces the title, description, tags and text with the file's, so
+edits typed in the admin are lost unless they're in the articles repository too.
+It leaves a hidden article hidden, with a warning. Images that haven't changed
+aren't uploaded again.
+
+To create the token, or replace it:
+
+```bash
+python scripts/create_publish_token.py   # prints the token and its hash
+```
+
+The hash goes in Vercel as `PUBLISH_TOKEN_HASH` (Production), followed by a
+redeploy, and the token in the articles repository as the Actions secret
+`PORTFOLIO_PUBLISH_TOKEN`. The old token stops working with that redeploy.
+
 ## Search
 
 `/articles?q=…` searches with Postgres full-text search, and `&tag=…` narrows the
@@ -229,6 +273,7 @@ Project environment variables:
 | `SITE_URL` | optional; defaults to the project's production domain |
 | `BLOB_READ_WRITE_TOKEN` | Vercel Blob store token, set by connecting the store to the project; the admin uploads with it, and the scripts read it from the local `.env` |
 | `SECRET_KEY` | 32+ random bytes that sign the admin session, for Production and Preview. Without it the app won't start on Vercel |
+| `PUBLISH_TOKEN_HASH` | SHA-256 of the token for `POST /api/articles`, for Production. Without it the endpoint refuses every request |
 | `VERCEL_API_TOKEN` | token scoped to this project (vercel.com/account/tokens), so the admin can clear the CDN cache after a save. Also in the local `.env` |
 | `VERCEL_PROJECT_ID` | Settings -> General -> Project ID. Also in the local `.env` |
 | `VERCEL_TEAM_ID` | only for a token not scoped to a team or project |
