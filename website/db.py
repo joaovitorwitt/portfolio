@@ -249,6 +249,17 @@ def _backup_table(conn, backup_table: str) -> None:
     conn.execute(sql.SQL('ALTER TABLE {} ENABLE ROW LEVEL SECURITY').format(backup))
 
 
+class ContentImages:
+    """Read-only: where images are mentioned, for scripts/retire_images.py."""
+
+    def usage(self) -> list[dict]:
+        """Every column that can point at an image."""
+        query = 'SELECT kind, slug, image_url, body_md, body_html FROM content'
+
+        with get_pool().connection() as conn:
+            return conn.execute(query).fetchall()
+
+
 class ContentMarkdown:
     """
     Write access for scripts/render_all.py. updated_at doesn't change: rendering

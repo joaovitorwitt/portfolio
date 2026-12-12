@@ -550,3 +550,51 @@ def test_a_scheduled_article_appears_once_its_time_comes(client, scheduled):
     assert scheduled['title'] in client.get('/').text
     assert '/articles/upcoming' in client.get('/rss.xml').text
     assert '/articles/upcoming' in client.get('/articles/newest').text
+
+
+OLD_SLUG = 'kinematics-in-one-dimension'
+
+
+def test_the_deleted_articles_are_all_listed():
+    assert len(website.views.RETIRED_ARTICLES) == 14
+
+
+@pytest.mark.parametrize(
+    'slug',
+    sorted(slug for slug, new in website.views.RETIRED_ARTICLES.items() if not new),
+)
+def test_a_deleted_article_without_a_replacement_is_gone(client, slug):
+    response = client.get(f'/articles/{slug}')
+
+    assert response.status_code == 410
+    assert 'Esta página foi removida.' in response.text
+    assert 'no-store' in response.headers['Cache-Control']
+
+
+def test_a_deleted_article_with_a_replacement_redirects_for_good(client, monkeypatch):
+    monkeypatch.setitem(website.views.RETIRED_ARTICLES, OLD_SLUG, 'newest')
+
+    response = client.get(f'/articles/{OLD_SLUG}')
+
+    assert response.status_code == 301
+    assert response.headers['Location'] == '/articles/newest'
+    assert client.get(response.headers['Location']).status_code == 200
+
+
+def test_an_article_published_under_an_old_slug_is_shown(client, rows):
+    rows.append(rows[0] | {'slug': OLD_SLUG, 'title': 'Back again'})
+
+    response = client.get(f'/articles/{OLD_SLUG}')
+
+    assert response.status_code == 200
+    assert 'Back again' in response.text
+
+
+def test_old_slugs_are_only_retired_as_articles(client):
+    assert client.get(f'/projects/{OLD_SLUG}').status_code == 404
+
+
+def test_replacements_are_not_themselves_retired():
+    replacements = {s for s in website.views.RETIRED_ARTICLES.values() if s}
+
+    assert not replacements & website.views.RETIRED_ARTICLES.keys()

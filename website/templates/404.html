@@ -11,8 +11,8 @@
   {% include 'partials/header.html' %}
   <div class="page-glow"></div>
   <main class="container not-found">
-    <h1 class="title not-found-code">404</h1>
-    <p class="not-found-message">Esta página não foi encontrada.</p>
+    <h1 class="title not-found-code">{{ code | default(404) }}</h1>
+    <p class="not-found-message">{{ message | default('Esta página não foi encontrada.') }}</p>
 
     <div class="large-button-container">
       {{ round_button('/', 'Voltar') }}

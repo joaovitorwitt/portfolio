@@ -6,8 +6,10 @@ from flask import (
     abort,
     jsonify,
     make_response,
+    redirect,
     render_template,
     request,
+    url_for,
 )
 
 from website import feeds, search
@@ -21,6 +23,29 @@ repository = ContentRepository()
 
 # The old API's default page size; comfortably above what exists today.
 LIST_LIMIT = 50
+
+# The English articles deleted in #21, which search engines and other sites
+# still link to. Each maps to the slug of its pt-BR replacement, answered with a
+# 301, or to None while it has none, answered with a 410 Gone. Once a
+# replacement is published, change its None to the new slug.
+RETIRED_ARTICLES: dict[str, str | None] = {
+    'stop-studying-programming': None,
+    'write-better-commit-messages': None,
+    'walking-on-thin-ice-with-ai': None,
+    'the-importance-of-documenting-your-projects': None,
+    'write-code-like-a-human': None,
+    'how-ai-will-transform-education': None,
+    'everything-you-need-to-know-about-web3': None,
+    'the-real-reason-to-learn-design-patterns': None,
+    'the-myth-of-the-10x-developer': None,
+    'the-computer-science-landscape': None,
+    'perhaps-humanity-will-never-reach-the-stars': None,
+    'how-the-laws-of-newton-shape-our-reality': None,
+    'how-the-measurement-of-units-changed-physics': None,
+    'kinematics-in-one-dimension': (
+        'qual-cai-primeiro-o-martelo-ou-a-pena-cinematica-em-uma-dimensao'
+    ),
+}
 
 
 def get_or_404(kind: str, slug: str) -> dict:
@@ -95,7 +120,16 @@ def articles():
 
 @bp.route('/articles/<slug>')
 def article(slug: str):
-    item = get_or_404('article', slug)
+    item = repository.get_by_slug('article', slug)
+    if item is None:
+        # The database goes first, so an article published under an old slug
+        # is shown rather than redirected.
+        if slug not in RETIRED_ARTICLES:
+            abort(404)
+        replacement = RETIRED_ARTICLES[slug]
+        if replacement is None:
+            abort(410)
+        return redirect(url_for('pages.article', slug=replacement), 301)
 
     # Fetch one extra so there's still something left after the current
     # article (which necessarily has this tag too) is filtered out.
@@ -171,6 +205,16 @@ def sitemap():
 @bp.app_errorhandler(404)
 def not_found(_error):
     return render_template('404.html', meta={'title': 'Página não encontrada'}), 404
+
+
+@bp.app_errorhandler(410)
+def gone(_error):
+    return render_template(
+        '404.html',
+        code=410,
+        message='Esta página foi removida.',
+        meta={'title': 'Página removida'},
+    ), 410
 
 
 @bp.route('/health')
