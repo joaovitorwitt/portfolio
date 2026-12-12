@@ -23,7 +23,6 @@ IMG_SRC = re.compile(
 )
 IMG_WIDTH = re.compile(r"""(?<![\w-])width\s*=\s*["']?(\d+)""", re.IGNORECASE)
 
-_TAG = re.compile(r'<[^>]*>')
 _TAG_END = re.compile(r'\s*/?>$')
 
 # What vercel.json's remotePatterns and localPatterns allow through.
@@ -65,11 +64,6 @@ def format_date(value: datetime) -> str:
 def minutes_to_read(words: int) -> int:
     """Divided by 200 and rounded half up the way Math.round did, never below 1."""
     return max(1, math.floor(words / WORDS_PER_MINUTE + 0.5))
-
-
-def reading_time(html: str) -> int:
-    """Minutes to read a legacy HTML body, with its tags stripped."""
-    return minutes_to_read(len(_TAG.sub(' ', html).split()))
 
 
 def _optimizable(url: str | None) -> bool:
@@ -156,7 +150,6 @@ def uri_component(value: str) -> str:
 def register(app):
     app.add_template_filter(format_date, 'date')
     app.add_template_filter(minutes_to_read)
-    app.add_template_filter(reading_time)
     app.add_template_filter(img_url)
     app.add_template_filter(img_srcset)
     app.add_template_filter(responsive_images)

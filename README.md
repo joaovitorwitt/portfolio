@@ -24,7 +24,7 @@ website/
   templates/        Jinja templates
 public/             static files (css, js, img, resume), served at the site root
 migrations/         SQL schema, applied by hand in order
-scripts/            one-off maintenance scripts
+scripts/            maintenance scripts
 ```
 
 Static files live in `public/` rather than Flask's `static/`, because Vercel
@@ -58,20 +58,11 @@ On Vercel, `DATABASE_URL` must be Supabase's **transaction pooler** URI
 statements. Each function instance keeps a small pool (`POOL_MAX_SIZE`,
 default 2).
 
-To import articles from a JSON export:
-
-```bash
-python scripts/import_articles.py --dry-run
-python scripts/import_articles.py
-```
-
 ## Articles
 
 An article's source is the Markdown in `body_md`. Saving renders it once, through
 `website/markdown.py`, into `body_html`, `has_math`, `toc`, `word_count` and
-`body_text`, and
-pages only read those, so rendering costs nothing per request. An article with no
-`body_html` falls back to the legacy HTML in `content`.
+`body_text`, and pages only read those, so rendering costs nothing per request.
 
 The renderer is in `requirements.txt`, because the admin renders on save.
 
@@ -91,20 +82,15 @@ sanitised with `nh3` against a fixed allow-list, raw HTML included, so nothing i
 the Markdown can run a script. `## ` and `### ` headings get an id and a `#` link,
 and a page with at least three of them shows a table of contents.
 
-To convert the legacy HTML, or to render everything again after changing the
-renderer:
+To render everything again after changing the renderer:
 
 ```bash
-python scripts/html_to_markdown.py --dry-run  # writes backups/markdown/, reads the database
-python scripts/html_to_markdown.py --apply    # copies the table, then stores everything
-python scripts/render_all.py --dry-run        # lists the rows that would change
-python scripts/render_all.py --apply          # copies the table, then stores them
+python scripts/render_all.py --dry-run  # lists the rows that would change
+python scripts/render_all.py --apply    # copies the table, then stores them
 ```
 
-`html_to_markdown.py` stops without writing if any article loses a word, an
-equation, an image, a link or bold text. Hand-written changes, such as captions
-and formula images written out as TeX, are in `scripts/article_fixes.py`. Neither
-`--apply` touches `content` or `updated_at`: rendering again isn't an edit.
+`--apply` first copies `content` to `content_backup_<yyyymmdd>`. It doesn't touch
+`updated_at`: rendering again isn't an edit.
 
 ## Admin
 
@@ -240,21 +226,9 @@ resized AVIF/WebP copies. Locally that endpoint doesn't exist, so images load
 straight from their Blob URLs and no Vercel service is needed.
 
 Cover sizes are stored in `image_width` and `image_height`; inline images carry
-theirs in the Markdown or legacy markup. Images uploaded through the admin keep
+theirs in the Markdown. Images uploaded through the admin keep
 their file name: `images/article/<slug>/<name>-<sha256-12>.<ext>`. A new store means updating `remotePatterns` in
 `vercel.json`.
-
-To move images from Cloudinary (`pip` installs what these need with
-`./run.sh install`):
-
-```bash
-python scripts/export_images.py             # backup to backups/images/, read-only
-python scripts/migrate_images.py --dry-run  # print the changes, no writes
-python scripts/migrate_images.py --apply    # upload, copy the table, rewrite it
-```
-
-`--apply` first copies `content` to `content_backup_<yyyymmdd>`, then rewrites
-every row in one transaction, and rolls back if any Cloudinary URL is left.
 
 ## Deployment
 
@@ -271,7 +245,7 @@ Project environment variables:
 | `DATABASE_URL` | Supabase transaction pooler URI (port 6543) |
 | `USE_TRANSACTION_POOLER` | `1` |
 | `SITE_URL` | optional; defaults to the project's production domain |
-| `BLOB_READ_WRITE_TOKEN` | Vercel Blob store token, set by connecting the store to the project; the admin uploads with it, and the scripts read it from the local `.env` |
+| `BLOB_READ_WRITE_TOKEN` | Vercel Blob store token, set by connecting the store to the project; the admin uploads with it |
 | `SECRET_KEY` | 32+ random bytes that sign the admin session, for Production and Preview. Without it the app won't start on Vercel |
 | `PUBLISH_TOKEN_HASH` | SHA-256 of the token for `POST /api/articles`, for Production. Without it the endpoint refuses every request |
 | `VERCEL_API_TOKEN` | token scoped to this project (vercel.com/account/tokens), so the admin can clear the CDN cache after a save. Also in the local `.env` |

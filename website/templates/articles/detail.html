@@ -17,12 +17,6 @@
 {% block scripts %}
   <script src="/js/reading-progress.js" defer></script>
   <script src="/js/share.js" defer></script>
-  {%- if article.content and not article.body_html %}
-  {#- Legacy bodies may contain TeX. MathJax's default startup typesets the
-      page once it loads; async keeps it off the critical path. Rendered bodies
-      carry MathML, which needs no script. #}
-  <script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js" id="MathJax-script" async></script>
-  {%- endif %}
 {%- endblock %}
 
 {% block body %}
@@ -40,7 +34,7 @@
         <h1 class="blog-post-title title">{{ article.title }}</h1>
 
         <div class="article-data">
-          <span>{{ article.created_at | date }}{% if article.body_html %} · {{ article.word_count | minutes_to_read }} min de leitura{% elif article.content %} · {{ article.content | reading_time }} min de leitura{% endif %}</span>        </div>
+          <span>{{ article.created_at | date }}{% if article.body_html %} · {{ article.word_count | minutes_to_read }} min de leitura{% endif %}</span>        </div>
 
         {%- if article.image_url %}
         {{ cover(article, display=1600, sizes='(max-width: 900px) 100vw, 900px', priority=True) }}
@@ -64,11 +58,6 @@
         {%- endif %}
         {#- Sanitised by website/markdown.py when it was saved. #}
         <div class="article-body prose">{{ article.body_html | responsive_images | safe }}</div>
-      </div>
-      {%- elif article.content %}
-      <div class="container">
-        {#- Authored HTML from the database, rendered as-is. #}
-        <div class="article-body">{{ article.content | responsive_images | safe }}</div>
       </div>
       {%- endif %}
 

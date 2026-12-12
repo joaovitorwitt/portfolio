@@ -180,16 +180,6 @@ def test_covers_are_resized_on_vercel(monkeypatch, client):
     assert 'sizes="(max-width: 900px) 100vw, 900px"' in html
 
 
-def test_inline_images_are_rewritten_on_article_pages(monkeypatch, rows):
-    monkeypatch.setattr(settings, 'ON_VERCEL', True)
-    rows[0]['content'] = f"<img src='{BLOB_URL}/a.png' alt='Axis'>"
-    monkeypatch.setattr(website.views, 'repository', FakeRepository(rows))
-
-    html = create_app().test_client().get('/articles/newest').text
-
-    assert '<div class="article-body"><img src="/_vercel/image?url=' in html
-
-
 def test_homepage_cards_take_images_from_the_database(monkeypatch, rows):
     rows.append(make_content('halting', kind='project'))
     monkeypatch.setattr(website.views, 'repository', FakeRepository(rows))
@@ -220,27 +210,13 @@ def article_with(monkeypatch, rows, **overrides):
     return create_app().test_client().get('/articles/newest').text
 
 
-def test_rendered_body_wins_over_the_legacy_one(monkeypatch, rows):
-    html = article_with(monkeypatch, rows, body_html='<p>Rendered body</p>')
-
-    assert '<div class="article-body prose"><p>Rendered body</p></div>' in html
-    assert 'Body of newest' not in html
-
-
-def test_articles_not_yet_converted_keep_the_legacy_body_and_mathjax(client):
-    html = client.get('/articles/newest').text
-
-    assert '<div class="article-body"><p>Body of newest</p></div>' in html
-    assert 'mathjax' in html
-    assert 'prose.modules.css' not in html
-
-
-def test_rendered_bodies_need_no_mathjax(monkeypatch, rows):
+def test_the_stored_body_is_shown_without_any_math_script(monkeypatch, rows):
     html = article_with(
         monkeypatch, rows, body_html='<p><math></math></p>', has_math=True
     )
 
-    assert 'mathjax' not in html
+    assert '<div class="article-body prose"><p><math></math></p></div>' in html
+    assert 'cdn.jsdelivr.net' not in html
     assert 'prose.modules.css' in html
 
 
