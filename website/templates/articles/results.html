@@ -9,14 +9,14 @@
 <nav class="tag-chips" aria-label="Filtrar por tag">
   <a class="tag-chip" href="{{ url_for('pages.articles', q=query or None) }}"{% if not tag %} aria-current="true"{% endif %}>Todos</a>
   {%- for name in tags %}
-  <a class="tag-chip" href="{{ url_for('pages.articles', q=query or None, tag=name) }}"{% if name == tag %} aria-current="true"{% endif %}>{{ name | title }}</a>
+  <a class="tag-chip" href="{{ url_for('pages.articles', q=query or None, tag=name) }}"{% if name == tag %} aria-current="true"{% endif %}>{{ name | tag_label }}</a>
   {%- endfor %}
 </nav>
 
 {#- role="status" makes screen readers announce the new count after search.js
     swaps the results in. #}
 {%- set scope -%}
-  {%- if query %} “{{ query }}”{% endif %}{% if tag %} em {{ tag | title }}{% endif -%}
+  {%- if query %} “{{ query }}”{% endif %}{% if tag %} em {{ tag | tag_label }}{% endif -%}
 {%- endset %}
 <p class="search-status" role="status">
   {%- if (query or tag) and articles -%}

@@ -334,10 +334,19 @@ def test_plain_list_has_chips_with_all_active_and_no_noindex(client):
 
     assert '<a class="tag-chip" href="/articles" aria-current="true">Todos</a>' in html
     assert (
-        '<a class="tag-chip" href="/articles?tag=computer+science">Computer Science</a>'
+        '<a class="tag-chip" href="/articles?tag=computer+science">Computer science</a>'
     ) in html
     assert 'noindex' not in html
     assert f'<link rel="canonical" href="{SITE_URL}/articles">' in html
+
+
+def test_chips_leave_portuguese_prepositions_in_lowercase(client, rows):
+    rows[0]['tags'] = ['ciência da computação']
+    html = client.get('/articles?tag=ciência+da+computação').text
+
+    assert '>Ciência da computação</a>' in html
+    assert 'em Ciência da computação' in html
+    assert 'Da Computação' not in html
 
 
 def test_search_ranks_title_matches_first_with_a_count(searchable):
@@ -385,7 +394,7 @@ def test_tag_alone_filters_the_list(client):
 
     assert '/articles/oldest' in html
     assert '/articles/newest' not in html
-    assert '1 artigo em Computer Science' in html
+    assert '1 artigo em Computer science' in html
 
 
 @pytest.mark.usefixtures('searchable')

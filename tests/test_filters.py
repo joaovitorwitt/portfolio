@@ -15,6 +15,7 @@ from website.filters import (
     img_url,
     minutes_to_read,
     responsive_images,
+    tag_label,
     uri_component,
 )
 
@@ -154,3 +155,15 @@ def test_responsive_images_keeps_an_existing_srcset_and_ignores_data_src():
 
 def test_uri_component_matches_encode_uri_component():
     assert uri_component("a/b c&d!~*'()") == "a%2Fb%20c%26d!~*'()"
+
+
+@pytest.mark.parametrize(
+    ('tag', 'label'),
+    [
+        ('ciência da computação', 'Ciência da computação'),
+        ('física', 'Física'),
+        ('', ''),
+    ],
+)
+def test_tag_label_capitalises_only_the_first_letter(tag, label):
+    assert tag_label(tag) == label
