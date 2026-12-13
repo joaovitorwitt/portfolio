@@ -679,3 +679,20 @@ def test_pages_link_the_apple_touch_icon(client):
     html = client.get('/').text
 
     assert '<link rel="apple-touch-icon" href="/apple-touch-icon.png">' in html
+
+
+def test_only_the_first_row_of_project_covers_loads_with_high_priority(
+    monkeypatch,
+):
+    projects = [
+        make_content(f'project-{n}', kind='project', title=f'Project {n}')
+        for n in range(1, 5)
+    ]
+    monkeypatch.setattr(website.views, 'repository', FakeRepository(projects))
+    html = create_app().test_client().get('/projects').text
+
+    covers = [tag for tag in html.split('<img')[1:] if '/images/project/' in tag]
+    assert len(covers) == 4
+    assert all('fetchpriority="high"' in tag for tag in covers[:2])
+    assert all('loading="lazy"' in tag for tag in covers[2:])
+    assert not any('fetchpriority' in tag for tag in covers[2:])
