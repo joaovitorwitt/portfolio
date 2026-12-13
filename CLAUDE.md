@@ -39,6 +39,9 @@ check `git log` and merged PRs for what earlier features changed.
    deploys to production, so don't merge while the PR has **Manual steps** the
    owner hasn't done yet (a migration, a secret): say what is waiting instead.
    The production database rule above still holds.
+   A ruleset on `main` requires a green `checks` job on a branch that is up to
+   date with `main`: if `main` has moved, run `gh pr update-branch`, wait for CI
+   again, then merge. Never try to bypass it.
 
 The owner often works from a phone: batch questions, keep them answerable in one
 line, and list anything that needs the desktop up front.
