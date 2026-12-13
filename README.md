@@ -204,10 +204,16 @@ list to one tag, with or without a query. Migration `005` adds:
 - `search`, a generated `tsvector` that weights the title highest, then the
   description and tags, then `body_text`. It has a GIN index.
 - `pg_trgm` and a trigram index on `title`. When nothing matches, titles close
-  to the query are shown instead, so "kinmatics" still finds kinematics.
+  to the query are shown instead, so "cinematca" still finds cinemática.
+
+Migration `009` switches the index and the queries to `portuguese_unaccent`, a
+text search configuration that strips accents with `unaccent` and then stems in
+Portuguese: "fisica" finds "física" and "primo" finds "primos". The typo fallback
+compares unaccented, lowercased titles. The configuration's name is
+`SEARCH_CONFIG` in `website/db.py`.
 
 The query reads quoted phrases, `-word` and `or`, and the last word also matches
-as a prefix, so "kinem" finds "kinematics". The SQL is in `website/db.py` and the
+as a prefix, so "cinem" finds "cinemática". The SQL is in `website/db.py` and the
 query handling in `website/search.py`.
 
 The page is a plain GET form, so search works without JavaScript.
