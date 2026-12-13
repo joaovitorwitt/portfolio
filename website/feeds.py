@@ -95,3 +95,13 @@ def build_sitemap(articles: list[dict], projects: list[dict]) -> str:
         '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
         f'{"".join(urls)}</urlset>\n'
     )
+
+
+def build_robots() -> str:
+    return (
+        'User-agent: *\n'
+        'Disallow: /admin\n'
+        'Disallow: /api\n'
+        '\n'
+        f'Sitemap: {settings.SITE_URL}/sitemap.xml\n'
+    )

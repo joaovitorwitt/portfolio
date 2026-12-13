@@ -20,6 +20,7 @@ from website import create_app
         '/projects/a-project',
         '/rss.xml',
         '/sitemap.xml',
+        '/robots.txt',
         '/health',
     ],
 )
@@ -94,6 +95,17 @@ def test_feeds_have_xml_content_types(client):
     assert client.get('/sitemap.xml').mimetype == 'application/xml'
 
 
+def test_robots_txt_keeps_crawlers_out_of_admin_and_points_at_the_sitemap(client):
+    response = client.get('/robots.txt')
+
+    assert response.mimetype == 'text/plain'
+    assert 'User-agent: *' in response.text
+    assert 'Disallow: /admin\n' in response.text
+    assert 'Disallow: /api\n' in response.text
+    assert f'Sitemap: {settings.SITE_URL}/sitemap.xml' in response.text
+    assert 's-maxage=' in response.headers['Vercel-CDN-Cache-Control']
+
+
 def test_feeds_list_the_content(client):
     assert f'{SITE_URL}/articles/newest' in client.get('/rss.xml').text
     assert f'{SITE_URL}/projects/a-project' in client.get('/sitemap.xml').text
@@ -116,6 +128,7 @@ def test_pages_are_cached_by_the_cdn_and_checked_by_browsers(client):
         '/articles/newest',
         '/rss.xml',
         '/sitemap.xml',
+        '/robots.txt',
     ],
 )
 def test_every_cached_page_carries_the_tag_the_admin_clears(client, path):
