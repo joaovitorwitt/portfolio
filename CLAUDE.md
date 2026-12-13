@@ -37,8 +37,9 @@ check `git log` and merged PRs for what earlier features changed.
 4. Push and open a PR that closes the issue. List under **Manual steps** anything
    the owner must do: secrets, dashboard setup, migrations, data scripts.
 5. Merge it yourself once tests, lint and CI (the GitHub Actions `checks` job)
-   pass, with no need to ask. Merging deploys to production, so don't merge while the PR has **Manual steps** the
-   owner hasn't done yet (a migration, a secret): say what is waiting instead.
+   pass, with no need to ask. Merging deploys to production, so don't merge
+   while the PR has **Manual steps** the owner hasn't done yet (a migration, a
+   secret): say what is waiting instead.
    The production database rule above still holds.
    A ruleset on `main` requires a green `checks` job on a branch that is up to
    date with `main`: if `main` has moved, run `gh pr update-branch`, wait for CI
