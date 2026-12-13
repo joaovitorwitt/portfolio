@@ -2,6 +2,11 @@
   height: 100vh;
 }
 
+/* An h1 since #37, sized like the h2 it replaced. */
+.project-data-title {
+  font-size: 1.5em;
+}
+
 .project-image-data img {
   margin: 0 auto;
   width: 60%;

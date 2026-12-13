@@ -9,7 +9,7 @@
 {% block body %}
 <div class="projects-page-wrapper">
   {% include 'partials/header.html' %}
-  <div class="container">
+  <main id="conteudo" class="container">
     <h1 class="title main-title-projects">Explore meus projetos pessoais, onde as ideias ganham vida</h1>
 
     <div class="loading-container-wrapper">
@@ -22,7 +22,7 @@
             {%- endif %}
           </div>
           <div class="card-heading">
-            <h5 class="card-title">{{ project.title }}</h5>
+            <h3 class="card-title">{{ project.title }}</h3>
             <span class="card-subtitle">{{ project.description }}</span>
           </div>
         </a>
@@ -33,6 +33,6 @@
     <div class="portfolio-card large-button-container" style="padding-top: 3rem; padding-bottom: 3rem">
       {{ round_button('/', 'Voltar') }}
     </div>
-  </div>
+  </main>
 </div>
 {%- endblock %}

@@ -18,6 +18,11 @@
   {% include 'partials/shooting_stars.html' %}
   {% include 'partials/header.html' %}
 
+  <main id="conteudo">
+  {#- The visible intro is #45; until then the page title is for screen
+      readers and search engines only. #}
+  <h1 class="visually-hidden">João Vitor Witt: matemática, física e computação</h1>
+
   <section class="hero section">
     <div class="container">
       {#- hero.js draws the lensing particles and fills both star layers. #}
@@ -47,7 +52,7 @@
         <h2 class="title section-title">Artigos</h2>
         <div class="section-subtitle-container">
           <span class="subtitle-number has-sparkles">03</span>
-          <h5 class="title section-subtitle">recentes</h5>
+          <p class="title section-subtitle">recentes</p>
         </div>
       </div>
 
@@ -61,7 +66,7 @@
           </div>
 
           <div class="card-heading">
-            <h5 class="card-title">{{ article.title }}</h5>
+            <h3 class="card-title">{{ article.title }}</h3>
             <span class="card-subtitle">{{ article_subtitle(article) }}</span>
           </div>
         </a>
@@ -76,5 +81,7 @@
   {%- endif %}
 
   {% include 'partials/projects_section.html' %}
+  </main>
+
   {% include 'partials/footer.html' %}
 {%- endblock %}

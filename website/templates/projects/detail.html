@@ -10,7 +10,7 @@
 {% block body %}
 <div class="project-page-wrapper">
   {% include 'partials/header.html' %}
-  <div class="container">
+  <main id="conteudo" class="container">
     <section class="project-wrapper">
       <div class="project-container">
         <div class="project-image-data">
@@ -20,7 +20,7 @@
         </div>
         <div class="project-data">
           <div class="project-data-main">
-            <h2 class="project-data-title">{{ project.title }}</h2>
+            <h1 class="project-data-title">{{ project.title }}</h1>
             <p class="project-data-description">{{ project.description }}</p>
             {%- if project.repo_url %}
             <a href="{{ project.repo_url }}" target="_blank" rel="noopener noreferrer" aria-label="{{ project.title }} no GitHub">
@@ -34,6 +34,6 @@
         </div>
       </div>
     </section>
-  </div>
+  </main>
 </div>
 {%- endblock %}

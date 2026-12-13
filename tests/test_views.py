@@ -309,6 +309,58 @@ def test_the_title_is_the_only_h1(client):
     assert client.get('/articles/newest').text.count('<h1') == 1
 
 
+# Document structure: one h1, one main and a skip link on every public page
+
+PUBLIC_PAGES = [
+    '/',
+    '/about',
+    '/articles',
+    '/articles/newest',
+    '/projects',
+    '/projects/a-project',
+    '/nope',
+]
+
+
+@pytest.mark.parametrize('path', PUBLIC_PAGES)
+def test_every_page_has_one_h1_and_one_main_to_skip_to(client, path):
+    html = client.get(path).text
+
+    assert html.count('<h1') == 1
+    assert html.count('<main') == 1
+    assert '<main id="conteudo"' in html
+    body = html.split('<body>', 1)[1].lstrip()
+    assert body.startswith('<a class="skip-link" href="#conteudo">')
+
+
+def test_home_headings_do_not_skip_levels(client):
+    html = client.get('/').text
+
+    assert '<h4' not in html
+    assert '<h5' not in html
+    assert html.count('<h3 class="card-title">') == 6
+
+
+def test_project_cards_use_h3(client):
+    html = client.get('/projects').text
+
+    assert '<h5' not in html
+    assert '<h3 class="card-title">A project</h3>' in html
+
+
+def test_the_project_title_is_the_h1(client):
+    assert (
+        '<h1 class="project-data-title">A project</h1>'
+        in client.get('/projects/a-project').text
+    )
+
+
+def test_theme_toggle_starts_unpressed_for_theme_js_to_update(client):
+    assert (
+        'aria-label="Alternar modo escuro" aria-pressed="false"' in client.get('/').text
+    )
+
+
 # Search and tag filtering on /articles
 
 

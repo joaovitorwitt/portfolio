@@ -7,10 +7,22 @@
   var STORAGE_KEY = 'theme';
   var systemDark = matchMedia('(prefers-color-scheme: dark)');
 
+  // The toggle says whether dark mode is on.
+  function syncToggles() {
+    var dark = String(root.dataset.theme === 'dark');
+    document.querySelectorAll('.theme-toggle-button').forEach(function (button) {
+      button.setAttribute('aria-pressed', dark);
+    });
+  }
+
   function apply(theme) {
     root.dataset.theme = theme;
     root.style.colorScheme = theme;
+    syncToggles();
   }
+
+  // Deferred, so the header exists by now: match what the inline script chose.
+  syncToggles();
 
   function savedTheme() {
     try {

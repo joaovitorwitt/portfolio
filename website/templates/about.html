@@ -20,7 +20,7 @@
   <div class="reveal">
     {% include 'partials/header.html' %}
     <div class="page-glow"></div>
-    <div class="container">
+    <main id="conteudo" class="container">
       <div class="about-me-wrapper">
         <div class="profile-picture">
           {{ image('/img/about.jpg', 'Foto de João Vitor Witt', width=958, height=958, sizes='(max-width: 700px) 50vw, 33vw', class='about-me-picture', style='height: auto', priority=True) }}
@@ -77,7 +77,7 @@
           </a>
         </div>
       </div>
-    </div>
+    </main>
   </div>
 </div>
 {%- endblock %}
