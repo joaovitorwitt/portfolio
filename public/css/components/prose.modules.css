@@ -177,6 +177,23 @@
   font-size: 1.1em;
 }
 
+/*
+  Room between the cells of an array or cases: browsers give mtd this padding,
+  and the reset in globals.css takes it away.
+*/
+.prose mtd {
+  padding: 0.5ex 0.4em;
+}
+
+/* \hline: browsers ignore rowlines, so the renderer marks the row below it. */
+.prose mtr.ruled > mtd {
+  border-top: 1px solid currentColor;
+}
+
+.prose mtr.ruled.dashed > mtd {
+  border-top-style: dashed;
+}
+
 .math.block {
   overflow-x: auto;
   overflow-y: hidden;
