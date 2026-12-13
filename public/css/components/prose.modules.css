@@ -183,6 +183,25 @@
   padding-block: 0.2em;
 }
 
+/*
+  A long inline number or equation can't wrap, so it scrolls inside its own box
+  instead of widening the page on a phone. A scrolling inline-block would sit on
+  its bottom edge; baseline-source keeps it on the text's baseline, so browsers
+  without it keep the old behaviour. The padding makes room for fractions that
+  reach past the box, and the negative margin keeps the line height as it was.
+*/
+@supports (baseline-source: first) {
+  .math.inline {
+    display: inline-block;
+    max-width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    baseline-source: first;
+    padding-block: 0.3em;
+    margin-block: -0.3em;
+  }
+}
+
 /* MathML Core dropped <menclose>, so Chromium needs the strike drawn for it. */
 .prose menclose[notation="updiagonalstrike"] {
   background: linear-gradient(
