@@ -38,11 +38,12 @@ CONTENT_KINDS = ('article', 'project')
 # here. An explicit SITE_URL wins; on Vercel it otherwise follows the project's
 # production domain, which is the .vercel.app one until a custom domain is
 # attached and then switches over by itself.
+# Elsewhere (local runs, tests) it falls back to DEFAULT_SITE_URL, which is the
+# production domain until a custom domain is bought (#52).
+DEFAULT_SITE_URL = 'https://portfolio-fawn-nine-u0ag9g09fr.vercel.app'
 _PRODUCTION_HOST = os.environ.get('VERCEL_PROJECT_PRODUCTION_URL')
 SITE_URL = os.environ.get('SITE_URL') or (
-    f'https://{_PRODUCTION_HOST}'
-    if _PRODUCTION_HOST
-    else 'https://www.joaovitorwitt.com'
+    f'https://{_PRODUCTION_HOST}' if _PRODUCTION_HOST else DEFAULT_SITE_URL
 )
 SITE_TITLE = 'João Vitor Witt'
 SITE_DESCRIPTION = 'Entusiasta de programação, matemática e física.'
