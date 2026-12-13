@@ -33,6 +33,18 @@ MATH_ERROR_CLASS = 'math-error'
 # Capital Greek letters, as latex2mathml writes them.
 _CAPITAL_GREEK = re.compile(r'<mi>(&#x003(?:9[1-9A-F]|A[0-9]);)</mi>')
 
+# A decimal comma, as latex2mathml writes 9{,}8. The braces are what tell it from
+# the comma in f(1, 2), which comes without the <mrow> and stays an operator.
+_DECIMAL_COMMA = re.compile(
+    r'<mn>([^<]*)</mn><mrow><mo>&#x0002C;</mo></mrow><mn>([^<]*)</mn>'
+)
+
+_TABLE_TAG = re.compile(r'<(/?)(mtable|mtr)\b([^>]*)>')
+_ROWLINES = re.compile(r'\s*rowlines="([^"]*)"')
+
+# The rule above a row, as a class: browsers ignore rowlines.
+_RULE_CLASSES = {'solid': 'ruled', 'dashed': 'ruled dashed'}
+
 _MATHML_TAGS = {
     'math',
     'menclose',
@@ -207,7 +219,50 @@ def _render_tex(tex: str, config: dict) -> str:
         return f'<code class="{MATH_ERROR_CLASS}">{escapeHtml(tex)}</code>'
 
     # Upright, as TeX sets them. Browsers slant any single-letter <mi>.
-    return _CAPITAL_GREEK.sub(r'<mi mathvariant="normal">\1</mi>', mathml)
+    mathml = _CAPITAL_GREEK.sub(r'<mi mathvariant="normal">\1</mi>', mathml)
+    return _rule_rows(_join_decimals(mathml))
+
+
+def _join_decimals(mathml: str) -> str:
+    """
+    One number, not two around a separator, which browsers would space as in a
+    list. A loop, as 1{,}2{,}3 shares its middle digit between two matches.
+    """
+    count = 1
+    while count:
+        mathml, count = _DECIMAL_COMMA.subn(r'<mn>\1,\2</mn>', mathml)
+    return mathml
+
+
+def _rule_rows(mathml: str) -> str:
+    """
+    Moves each \\hline from the table's rowlines onto the row below it. The nth
+    value of rowlines is the line between rows n and n + 1; one past the last
+    row draws nothing.
+    """
+    tables = []  # For each open table: its rowlines and the rows seen so far.
+
+    def replace(match: re.Match) -> str:
+        closing, tag, attributes = match.groups()
+        if tag == 'mtable':
+            if closing:
+                tables.pop()
+                return match.group(0)
+            lines = _ROWLINES.search(attributes)
+            tables.append([lines.group(1).split() if lines else [], 0])
+            return f'<mtable{_ROWLINES.sub("", attributes)}>'
+
+        if closing or not tables:
+            return match.group(0)
+
+        table = tables[-1]
+        row = table[1]
+        table[1] += 1
+        line = table[0][row - 1] if 0 < row <= len(table[0]) else 'none'
+        rule = _RULE_CLASSES.get(line)
+        return f'<mtr class="{rule}"{attributes}>' if rule else match.group(0)
+
+    return _TABLE_TAG.sub(replace, mathml)
 
 
 def _is_external(href: str) -> bool:
@@ -439,6 +494,8 @@ def clean_html(html: str) -> str:
         link_rel=None,
         url_schemes={'http', 'https', 'mailto'},
         filter_style_properties={'text-align'},
+        # A table row's only attribute: the rule _rule_rows() puts above it.
+        allowed_classes={'mtr': {'ruled', 'dashed'}},
     )
 
 

@@ -1,6 +1,6 @@
 import pytest
 
-from website.markdown import MATH_ERROR_CLASS, render
+from website.markdown import MATH_ERROR_CLASS, clean_html, render
 
 
 def html_of(markdown: str) -> str:
@@ -155,6 +155,85 @@ def test_capital_greek_is_upright_and_latin_is_not():
     html = html_of('$$ \\Delta x $$')
 
     assert '<mi mathvariant="normal">Δ</mi><mi>x</mi>' in html
+
+
+def test_a_decimal_comma_is_part_of_the_number():
+    assert '<mn>9,8</mn>' in html_of('$$ 9{,}8 $$')
+
+
+def test_a_decimal_keeps_its_thin_space():
+    html = html_of('$$ 1{,}602\\,176 $$')
+
+    assert '<mn>1,602</mn><mspace width="0.167em"></mspace><mn>176</mn>' in html
+
+
+def test_every_comma_of_a_number_is_joined():
+    assert '<mn>1,2,3</mn>' in html_of('$$ 1{,}2{,}3 $$')
+
+
+def test_a_repeating_decimal_still_renders():
+    html = html_of('$$ 0{,}0\\overline{0011} $$')
+
+    assert '<mn>0,0</mn><mover>' in html
+    assert '<mn>0011</mn>' in html
+
+
+def test_a_comma_between_arguments_stays_an_operator():
+    assert '<mn>1</mn><mo>,</mo><mn>2</mn>' in html_of('$$ f(1, 2) $$')
+
+
+def test_hline_marks_the_row_below_it():
+    html = html_of(
+        '$$ \\begin{array}{r} 101 \\\\ +011 \\\\ \\hline 1000 \\end{array} $$'
+    )
+
+    assert 'rowlines' not in html
+    assert html.count('<mtr class="ruled">') == 1
+    assert '<mtr class="ruled"><mtd><mn>1000</mn>' in html
+
+
+def test_hdashline_marks_its_row_dashed():
+    html = html_of('$$ \\begin{array}{c} a \\\\ \\hdashline b \\end{array} $$')
+
+    assert '<mtr class="ruled dashed"><mtd><mi>b</mi>' in html
+
+
+def test_a_rule_after_the_last_row_marks_nothing():
+    html = html_of('$$ \\begin{array}{c} a \\\\ b \\\\ \\hline \\end{array} $$')
+
+    assert 'class=' not in html.split('<math')[1]
+
+
+def test_an_array_without_hline_has_no_class():
+    html = html_of('$$ \\begin{cases} x & a \\\\ y & b \\end{cases} $$')
+
+    assert '<mtr>' in html
+    assert 'class=' not in html.split('<math')[1]
+
+
+def test_nested_tables_keep_their_own_rules():
+    html = html_of(
+        '$$ \\begin{array}{c} \\begin{array}{c} a \\\\ \\hline b \\end{array}'
+        ' \\\\ c \\\\ d \\end{array} $$'
+    )
+
+    rows = html.split('<mtr')[1:]
+    assert [row.startswith(' class="ruled"') for row in rows] == [
+        False,
+        False,
+        True,
+        False,
+        False,
+    ]
+
+
+def test_sanitiser_keeps_only_the_rule_class_on_table_rows():
+    html = clean_html(
+        '<math><mtable><mtr class="ruled evil" id="x" style="color:red">'
+        '<mtd>1</mtd></mtr></mtable></math>'
+    )
+
+    assert '<mtr class="ruled"><mtd>1</mtd></mtr>' in html
 
 
 def test_text_without_math_says_so():
