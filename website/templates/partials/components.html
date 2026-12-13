@@ -1,4 +1,5 @@
 {#- Small building blocks shared by several pages. -#}
+{%- from 'partials/icons.html' import icon -%}
 
 {#- Stands in for next/image: width/height attributes (the CSS sizes the rendered
     box, and images without a stored size fall back to 16:9), lazy unless
@@ -36,4 +37,18 @@
 {#- Card subtitle used by the home page and related articles. -#}
 {% macro article_subtitle(article) -%}
 {{ article.created_at | date }}{% if article.tags %} · {{ article.tags | join(', ') }}{% endif %}
+{%- endmacro %}
+
+{#- The profiles in settings.SOCIAL_LINKS, as the footer and the about page
+    show them. -#}
+{% macro social_links(links, icon_style='font-size: 2.5rem') -%}
+<ul class="list">
+  {%- for link in links %}
+  <li class="list-item">
+    <a href="{{ link.url }}" target="_blank" class="list-link" rel="noopener noreferrer" aria-label="{{ link.name }}">
+      {{ icon(link.icon, style=icon_style) }}
+    </a>
+  </li>
+  {%- endfor %}
+</ul>
 {%- endmacro %}

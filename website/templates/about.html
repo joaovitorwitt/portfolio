@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{%- from 'partials/components.html' import image %}
+{%- from 'partials/components.html' import image, social_links %}
 {%- from 'partials/icons.html' import icon %}
 
 {% block styles %}
@@ -38,37 +38,7 @@
           <div class="lower-section-data-container">
             <div class="social-media">
               <h2 class="about-me-footer">Me encontre nas redes</h2>
-              <ul class="list">
-                <li class="list-item">
-                  <a href="https://github.com/joaovitorwitt" target="_blank" class="list-link" rel="noreferrer" aria-label="GitHub">
-                    {{ icon('github', style='font-size: 2.5rem') }}
-                  </a>
-                </li>
-
-                <li class="list-item">
-                  <a href="https://www.youtube.com/channel/UCPeHjk3fEPzK0RKHpQG7gJw" target="_blank" class="list-link" rel="noreferrer" aria-label="YouTube">
-                    {{ icon('youtube', style='font-size: 2.5rem') }}
-                  </a>
-                </li>
-
-                <li class="list-item">
-                  <a href="https://www.linkedin.com/in/joaovitorwitt/" target="_blank" class="list-link" rel="noreferrer" aria-label="LinkedIn">
-                    {{ icon('linkedin', style='font-size: 2.5rem') }}
-                  </a>
-                </li>
-
-                <li>
-                  <a href="https://twitter.com/joaovitorwitt" target="_blank" class="list-link" rel="noreferrer" aria-label="X (Twitter)">
-                    {{ icon('x-twitter', style='font-size: 2.5rem') }}
-                  </a>
-                </li>
-
-                <li>
-                  <a href="https://www.instagram.com/joaaovitorwitt/" target="_blank" class="list-link" rel="noreferrer" aria-label="Instagram">
-                    {{ icon('instagram', style='font-size: 2.5rem') }}
-                  </a>
-                </li>
-              </ul>
+              {{ social_links(site.social_links) }}
             </div>
           </div>
 
