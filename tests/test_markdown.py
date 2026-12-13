@@ -171,6 +171,21 @@ def test_every_comma_of_a_number_is_joined():
     assert '<mn>1,2,3</mn>' in html_of('$$ 1{,}2{,}3 $$')
 
 
+@pytest.mark.parametrize(
+    ('tex', 'expected'),
+    [
+        ('3{,}0^2', '<msup><mn>3,0</mn><mn>2</mn></msup>'),
+        ('3{,}0_1', '<msub><mn>3,0</mn><mn>1</mn></msub>'),
+        ('3{,}0_1^2', '<msubsup><mn>3,0</mn><mn>1</mn><mn>2</mn></msubsup>'),
+    ],
+)
+def test_a_decimal_with_a_script_is_the_base_of_it(tex, expected):
+    html = html_of(f'$$ {tex} $$')
+
+    assert expected in html
+    assert '<mo>,</mo>' not in html
+
+
 def test_a_repeating_decimal_still_renders():
     html = html_of('$$ 0{,}0\\overline{0011} $$')
 

@@ -35,8 +35,11 @@ _CAPITAL_GREEK = re.compile(r'<mi>(&#x003(?:9[1-9A-F]|A[0-9]);)</mi>')
 
 # A decimal comma, as latex2mathml writes 9{,}8. The braces are what tell it from
 # the comma in f(1, 2), which comes without the <mrow> and stays an operator.
+# In 3{,}0^2 the digits after the comma are the base of the power, so the whole
+# number moves into it.
 _DECIMAL_COMMA = re.compile(
-    r'<mn>([^<]*)</mn><mrow><mo>&#x0002C;</mo></mrow><mn>([^<]*)</mn>'
+    r'<mn>([^<]*)</mn><mrow><mo>&#x0002C;</mo></mrow>'
+    r'(<(?:msup|msub|msubsup)>)?<mn>([^<]*)</mn>'
 )
 
 _TABLE_TAG = re.compile(r'<(/?)(mtable|mtr)\b([^>]*)>')
@@ -230,7 +233,7 @@ def _join_decimals(mathml: str) -> str:
     """
     count = 1
     while count:
-        mathml, count = _DECIMAL_COMMA.subn(r'<mn>\1,\2</mn>', mathml)
+        mathml, count = _DECIMAL_COMMA.subn(r'\2<mn>\1,\3</mn>', mathml)
     return mathml
 
 
