@@ -25,8 +25,9 @@ deploys to production.
 
 ## Implementing an issue
 
-Features are built one at a time from GitHub issues, in this order: #1 images,
-#2 Markdown, #3 search, #4 admin. Each issue holds the plan and acceptance
+Features are built one at a time from GitHub issues, taken by milestone (Wave 1,
+then Wave 2, then Wave 3), lowest number first within a milestone, skipping any
+whose "Depends on" is still open. Each issue holds the plan and acceptance
 criteria. Sessions are cleared between features, so read the issue first and
 check `git log` and merged PRs for what earlier features changed.
 
@@ -35,13 +36,19 @@ check `git log` and merged PRs for what earlier features changed.
 3. `./run.sh test` and `./run.sh lint` must pass.
 4. Push and open a PR that closes the issue. List under **Manual steps** anything
    the owner must do: secrets, dashboard setup, migrations, data scripts.
-5. Merge it yourself once tests, lint and CI pass, with no need to ask. Merging
-   deploys to production, so don't merge while the PR has **Manual steps** the
-   owner hasn't done yet (a migration, a secret): say what is waiting instead.
+5. Merge it yourself once tests, lint and CI (the GitHub Actions `checks` job)
+   pass, with no need to ask. Merging deploys to production, so don't merge
+   while the PR has **Manual steps** the owner hasn't done yet (a migration, a
+   secret): say what is waiting instead.
    The production database rule above still holds.
    A ruleset on `main` requires a green `checks` job on a branch that is up to
    date with `main`: if `main` has moved, run `gh pr update-branch`, wait for CI
    again, then merge. Never try to bypass it.
+
+The `claude` label marks issues that scheduled sessions pick up and merge without
+the owner. It only goes on an issue with no manual step, no open dependency and
+no decision pending. A session that stops to wait for the owner labels the issue
+`precisa-do-joao`.
 
 The owner often works from a phone: batch questions, keep them answerable in one
 line, and list anything that needs the desktop up front.
@@ -54,7 +61,10 @@ line, and list anything that needs the desktop up front.
 ## Conventions
 
 - Migrations are numbered and additive: `003` images, `004` Markdown, `005`
-  search, `006` admin. Removing anything goes in a later migration, after a backup.
+  search, `006` admin, `007` visibility, `008` drop legacy content. A new one
+  takes the next free number; `009` Portuguese search, `010` series and `011`
+  article video are reserved. Removing anything goes in a later migration, after
+  a backup.
 - A migration must run on production before the PR that depends on it merges.
 - All SQL lives in `website/db.py` and uses bound parameters.
 - Dependencies are pinned. Runtime ones go in `requirements.txt` and dev ones in
