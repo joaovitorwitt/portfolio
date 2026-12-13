@@ -14,7 +14,9 @@
 {% block body %}
 <div class="articles-page-wrapper">
   {% include 'partials/header.html' %}
-  <div class="container">
+  <main id="conteudo" class="container">
+    <h1 class="visually-hidden">Artigos</h1>
+
     {#- A plain GET form: without JavaScript it submits and the server answers
         with the results page. search.js only makes it update as you type. #}
     <form class="search-form" method="get" action="{{ url_for('pages.articles') }}" role="search" data-search-form>
@@ -35,6 +37,6 @@
     <div class="large-button-container" style="padding-top: 3rem; padding-bottom: 3rem">
       {{ round_button('/', 'Voltar') }}
     </div>
-  </div>
+  </main>
 </div>
 {%- endblock %}

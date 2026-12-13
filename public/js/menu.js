@@ -1,5 +1,5 @@
 // Mobile menu: the toggle button opens and closes it, and following any
-// .list-link closes it again.
+// .list-link or pressing Escape closes it again.
 (function () {
   'use strict';
 
@@ -19,5 +19,11 @@
 
   document.addEventListener('click', function (event) {
     if (event.target.closest('.list-link')) setOpen(false);
+  });
+
+  document.addEventListener('keydown', function (event) {
+    if (event.key !== 'Escape' || !menu.classList.contains('active')) return;
+    setOpen(false);
+    button.focus();
   });
 })();

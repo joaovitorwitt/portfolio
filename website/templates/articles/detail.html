@@ -28,6 +28,7 @@
   <button type="button" class="back-to-top" aria-label="Voltar ao topo">↑</button>
 
   {% include 'partials/header.html' %}
+  <main id="conteudo">
   <section class="blog-post section-header-offset">
     <div class="blog-post-container container">
       <div class="blog-post-data">
@@ -110,5 +111,6 @@
   <div class="large-button-container" style="padding: 3rem 0">
     {{ round_button('/articles', 'Voltar') }}
   </div>
+  </main>
 </div>
 {%- endblock %}

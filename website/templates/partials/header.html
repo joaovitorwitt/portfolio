@@ -10,8 +10,9 @@
       </button>
 
       {#- Both icons are rendered; site.css shows the one for the current
-          data-theme, so the right icon is there from the first paint. #}
-      <button type="button" class="button icon-button theme-toggle-button" aria-label="Alternar modo escuro">
+          data-theme, so the right icon is there from the first paint.
+          theme.js sets aria-pressed from data-theme as soon as it runs. #}
+      <button type="button" class="button icon-button theme-toggle-button" aria-label="Alternar modo escuro" aria-pressed="false">
         {{ icon('moon', style='font-size: 2.4rem; margin: auto') }}
         {{ icon('sun', style='font-size: 2.4rem; margin: auto') }}
       </button>
