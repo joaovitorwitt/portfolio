@@ -612,3 +612,9 @@ def test_replacements_are_not_themselves_retired():
     replacements = {s for s in website.views.RETIRED_ARTICLES.values() if s}
 
     assert not replacements & website.views.RETIRED_ARTICLES.keys()
+
+
+def test_pages_link_the_apple_touch_icon(client):
+    html = client.get('/').text
+
+    assert '<link rel="apple-touch-icon" href="/apple-touch-icon.png">' in html
