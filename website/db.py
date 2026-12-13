@@ -50,11 +50,22 @@ _HEADLINE_OPTIONS = (
 # "kinmatics" scores 0.8 against "Kinematics in One Dimension".
 TYPO_THRESHOLD = 0.5
 
-_TSQUERY_EXACT = "websearch_to_tsquery('english', %(head)s)"
+# The text search configuration migration 009 creates: Portuguese stemming with
+# the accents stripped first. The generated `search` column uses the same one,
+# so the query and the snippet have to name it too.
+SEARCH_CONFIG = "'public.portuguese_unaccent'"
+
+_TSQUERY_EXACT = f'websearch_to_tsquery({SEARCH_CONFIG}, %(head)s)'
 _TSQUERY_PREFIX = (
-    "websearch_to_tsquery('english', %(head)s) {} "
-    "to_tsquery('english', %(prefix)s || ':*')"
+    f'websearch_to_tsquery({SEARCH_CONFIG}, %(head)s) {{}} '
+    f"to_tsquery({SEARCH_CONFIG}, %(prefix)s || ':*')"
 )
+
+# The typo fallback compares unaccented, lowercased text, so 'fisica' and
+# 'Física' look alike.
+_FOLDED_QUERY = 'lower(extensions.unaccent(%(query)s))'
+_FOLDED_TITLE = 'lower(extensions.unaccent(title))'
+_LOOKALIKE = f'extensions.word_similarity({_FOLDED_QUERY}, {_FOLDED_TITLE})'
 
 
 def build_conninfo() -> str:
@@ -176,7 +187,7 @@ class ContentRepository:
         matches = f"""
             WITH q AS (SELECT {tsquery} AS tsquery)
             SELECT {columns},
-                ts_headline('english', coalesce(body_text, ''), q.tsquery, %(options)s)
+                ts_headline({SEARCH_CONFIG}, coalesce(body_text, ''), q.tsquery, %(options)s)
                     AS snippet
             FROM content, q
             WHERE kind = %(kind)s AND {VISIBLE}{tag_clause} AND search @@ q.tsquery
@@ -187,8 +198,8 @@ class ContentRepository:
             SELECT {columns}, NULL AS snippet
             FROM content
             WHERE kind = %(kind)s AND {VISIBLE}{tag_clause}
-                AND extensions.word_similarity(%(query)s, title) > %(threshold)s
-            ORDER BY extensions.word_similarity(%(query)s, title) DESC, created_at DESC
+                AND {_LOOKALIKE} > %(threshold)s
+            ORDER BY {_LOOKALIKE} DESC, created_at DESC
             LIMIT %(limit)s OFFSET %(offset)s
         """
 

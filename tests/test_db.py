@@ -1,4 +1,6 @@
+import re
 from datetime import UTC, datetime
+from pathlib import Path
 
 import pytest
 
@@ -170,9 +172,10 @@ def test_search_text_ranks_matches_and_asks_for_a_snippet(sequenced):
     assert len(fake.calls) == 1
     assert 'search @@ q.tsquery' in query
     assert 'ORDER BY ts_rank_cd(search, q.tsquery) DESC, created_at DESC' in query
-    assert "ts_headline('english', coalesce(body_text, '')" in query
-    assert "websearch_to_tsquery('english', %(head)s) && " in query
-    assert "to_tsquery('english', %(prefix)s || ':*')" in query
+    assert "ts_headline('public.portuguese_unaccent', coalesce(body_text, '')" in query
+    assert "websearch_to_tsquery('public.portuguese_unaccent', %(head)s) && " in query
+    assert "to_tsquery('public.portuguese_unaccent', %(prefix)s || ':*')" in query
+    assert 'english' not in query
     assert 'ANY(tags)' not in query
     assert params['head'] == 'newton'
     assert params['prefix'] == 'laws'
@@ -217,7 +220,11 @@ def test_search_text_falls_back_to_lookalike_titles(sequenced):
 
     fallback, params = fake.calls[1]
     assert rows == [{'slug': 'kinematics'}]
-    assert 'extensions.word_similarity(%(query)s, title) > %(threshold)s' in fallback
+    assert (
+        'extensions.word_similarity(lower(extensions.unaccent(%(query)s)), '
+        'lower(extensions.unaccent(title))) > %(threshold)s'
+    ) in fallback
+    assert 'english' not in fallback
     assert '%(tag)s = ANY(tags)' in fallback
     assert 'NULL AS snippet' in fallback
     assert params['query'] == 'kinmatics'
@@ -411,3 +418,35 @@ def test_delete_only_touches_articles(connection):
     query, params = connection.calls[0]
     assert query == "DELETE FROM content WHERE kind = 'article' AND id = %s"
     assert params == (9,)
+
+
+MIGRATION_009 = (
+    Path(__file__).resolve().parent.parent / 'migrations' / '009_search_portuguese.sql'
+)
+
+
+def test_migration_009_indexes_in_portuguese_without_accents():
+    sql = MIGRATION_009.read_text(encoding='utf-8')
+
+    assert 'create extension if not exists unaccent with schema extensions' in sql
+    assert 'create text search configuration public.portuguese_unaccent' in sql
+    assert '(copy = pg_catalog.portuguese)' in sql
+    # Line breaks and indentation don't matter, and git may turn LF into CRLF.
+    flat = ' '.join(sql.split())
+    assert (
+        'alter mapping for word, hword, hword_part '
+        'with extensions.unaccent, portuguese_stem'
+    ) in flat
+    assert 'drop column if exists search' in sql
+    weights = re.findall(
+        r"setweight\(to_tsvector\('public\.portuguese_unaccent', (.+?)\), '([A-D])'\)",
+        sql,
+    )
+    assert weights == [
+        ("coalesce(title, '')", 'A'),
+        ("coalesce(description, '')", 'B'),
+        ('content_tags_text(tags)', 'B'),
+        ("coalesce(body_text, '')", 'C'),
+    ]
+    assert 'create index if not exists content_search_idx' in sql
+    assert "'english'" not in sql
