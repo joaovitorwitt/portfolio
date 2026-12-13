@@ -696,3 +696,31 @@ def test_only_the_first_row_of_project_covers_loads_with_high_priority(
     assert all('fetchpriority="high"' in tag for tag in covers[:2])
     assert all('loading="lazy"' in tag for tag in covers[2:])
     assert not any('fetchpriority' in tag for tag in covers[2:])
+
+
+@pytest.mark.parametrize('path', ['/', '/about'])
+def test_every_social_profile_is_linked_with_its_label(client, path):
+    html = client.get(path).text
+    for link in settings.SOCIAL_LINKS:
+        assert (
+            f'<a href="{link["url"]}" target="_blank" class="list-link" '
+            f'rel="noopener noreferrer" aria-label="{link["name"]}">'
+        ) in html
+
+
+def test_the_about_page_and_the_footer_list_the_same_profiles(client):
+    footer = client.get('/').text.split('<footer', 1)[1]
+    about = client.get('/about').text.split('<footer', 1)[0]
+    for link in settings.SOCIAL_LINKS:
+        assert footer.count(link['url']) == 1
+        assert about.count(link['url']) == 1
+
+
+def test_social_profile_urls_live_only_in_settings():
+    templates = Path(website.__file__).parent / 'templates'
+    profiles = [link['url'] for link in settings.SOCIAL_LINKS]
+    profiles += ['github.com/joaovitorwitt', 'instagram.com', 'youtube.com']
+    for source in templates.rglob('*.html'):
+        text = source.read_text(encoding='utf-8')
+        for profile in profiles:
+            assert profile not in text, f'{profile} in {source.name}'

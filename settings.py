@@ -63,6 +63,33 @@ SITE_KEYWORDS = (
     'Conteúdo Educacional',
 )
 
+# Profiles linked from the footer and the about page, in this order. `name` is
+# the link's aria-label and `icon` a name from partials/icons.html. The only
+# place these URLs are written: templates render them from here.
+SOCIAL_LINKS = (
+    {'name': 'GitHub', 'url': 'https://github.com/joaovitorwitt', 'icon': 'github'},
+    {
+        'name': 'YouTube',
+        'url': 'https://www.youtube.com/channel/UCPeHjk3fEPzK0RKHpQG7gJw',
+        'icon': 'youtube',
+    },
+    {
+        'name': 'LinkedIn',
+        'url': 'https://www.linkedin.com/in/joaovitorwitt/',
+        'icon': 'linkedin',
+    },
+    {
+        'name': 'X (Twitter)',
+        'url': 'https://twitter.com/joaovitorwitt',
+        'icon': 'x-twitter',
+    },
+    {
+        'name': 'Instagram',
+        'url': 'https://www.instagram.com/joaaovitorwitt/',
+        'icon': 'instagram',
+    },
+)
+
 # Publish times are typed in the admin and shown on the site in this zone, and
 # stored in UTC. Brazil has had no daylight saving since 2019, but the zone keeps
 # that right if it comes back.

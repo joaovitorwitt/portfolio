@@ -65,6 +65,7 @@ def create_app() -> Flask:
                 'image': settings.SITE_IMAGE,
                 'image_width': settings.SITE_IMAGE_WIDTH,
                 'image_height': settings.SITE_IMAGE_HEIGHT,
+                'social_links': settings.SOCIAL_LINKS,
             },
             'page_url': settings.SITE_URL + request.path,
             'now_year': datetime.now(UTC).year,
