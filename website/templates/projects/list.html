@@ -18,7 +18,7 @@
         <a href="/projects/{{ project.slug }}" class="portfolio-card portfolio-card-{{ loop.index0 % 6 + 1 }}">
           <div class="card-image">
             {%- if project.image_url %}
-            {{ cover(project, priority=True) }}
+            {{ cover(project, priority=loop.index <= 2) }}
             {%- endif %}
           </div>
           <div class="card-heading">
