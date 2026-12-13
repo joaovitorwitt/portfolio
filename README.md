@@ -1,6 +1,6 @@
 # portfolio
 
-Source for [joaovitorwitt.com](https://www.joaovitorwitt.com): a Flask app that
+Source for [the site](https://portfolio-fawn-nine-u0ag9g09fr.vercel.app): a Flask app that
 server-renders every page with Jinja, reads articles and projects from Supabase
 Postgres, and deploys to Vercel. It replaces the old Next.js front end
 (`websitefront`) and Flask JSON API (`website-backend`).
