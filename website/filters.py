@@ -147,6 +147,14 @@ def uri_component(value: str) -> str:
     return quote(value, safe="!~*'()")
 
 
+def tag_label(value: str) -> str:
+    """
+    'Ciência da computação': only the first letter capitalised, as Portuguese
+    writes it. Jinja's title filter would capitalise the 'da' too.
+    """
+    return value[:1].upper() + value[1:]
+
+
 def register(app):
     app.add_template_filter(format_date, 'date')
     app.add_template_filter(minutes_to_read)
@@ -154,3 +162,4 @@ def register(app):
     app.add_template_filter(img_srcset)
     app.add_template_filter(responsive_images)
     app.add_template_filter(uri_component)
+    app.add_template_filter(tag_label)
