@@ -339,3 +339,107 @@ def test_nothing_in_the_markdown_can_run_a_script(markdown, forbidden):
 
     for text in forbidden:
         assert text not in html
+
+
+EXERCISES = """Texto.
+
+## Exercícios
+
+1. Primeira, com $1:2$.
+2. Segunda.
+3. Terceira.
+
+**Respostas.** 1: $\\frac{1}{2}$. 2: dois, com `x 3: y`. 3: três.
+
+## Depois
+
+Fim.
+"""
+
+
+def test_exercises_go_in_their_own_section_until_the_next_h2():
+    html = html_of(EXERCISES)
+
+    section = html.split('<section class="exercises" aria-labelledby="exercícios">\n')
+    assert len(section) == 2
+    inside, after = section[1].split('</section>\n')
+    assert inside.startswith('<h2 id="exercícios">Exercícios')
+    assert '<li>Terceira.</li>' in inside
+    assert after.startswith('<h2 id="depois">')
+    assert render(EXERCISES).toc[0]['text'] == 'Exercícios'
+
+
+@pytest.mark.parametrize('heading', ['Exercícios', 'Exercicios', 'EXERCÍCIOS'])
+def test_the_heading_is_matched_without_case_or_accents(heading):
+    assert '<section class="exercises"' in html_of(f'## {heading}\n\n1. Um.\n')
+
+
+def test_the_section_ends_before_the_footnotes():
+    html = html_of('A[^1]\n\n## Exercícios\n\n1. Um.\n\n[^1]: nota\n')
+
+    assert html.index('</section>\n<hr class="footnotes-sep">') > 0
+
+
+def test_the_answers_paragraph_is_folded_into_a_list():
+    html = html_of(EXERCISES)
+
+    answers = html.split('<details class="answers"><summary>Ver respostas</summary>')[1]
+    answers = answers.split('</details>')[0]
+    assert answers.count('<li>') == 3
+    assert '<li>dois, com <code>x 3: y</code>.</li>' in answers
+    assert '<li>três.</li>' in answers
+    assert 'Respostas.' not in answers
+    # Math inside an answer is still MathML.
+    assert '<mfrac>' in answers
+
+
+@pytest.mark.parametrize('answers', ['1: a. 3: c.', '1: a. 2: b. 4: d.', '1: só uma.'])
+def test_answers_without_clean_numbering_stay_one_paragraph(answers):
+    html = html_of(f'## Exercícios\n\n1. Um.\n\n**Respostas.** {answers}\n')
+
+    assert (
+        '<details class="answers"><summary>Ver respostas</summary>\n'
+        f'<p><strong>Respostas.</strong> {answers}</p>\n</details>'
+    ) in html
+
+
+def test_an_answers_paragraph_outside_the_exercises_is_left_alone():
+    html = html_of('**Respostas.** 1: a 2: b\n')
+
+    assert '<details' not in html
+
+
+def test_a_resposta_container_sits_under_its_exercise():
+    html = html_of(
+        '## Exercícios\n\n1. Quanto é $2^3$?\n\n   ::: resposta\n   É $8$.\n   :::\n'
+    )
+
+    item = html.split('<li>')[1].split('</li>')[0]
+    assert '<details class="answer"><summary>Ver resposta</summary>' in item
+    assert '<mn>8</mn>' in item.split('Ver resposta')[1]
+
+
+def test_an_article_without_exercises_renders_as_before():
+    from website import markdown
+
+    source = '# T\n\n## Parte\n\nTexto com $x$ e [link](https://a.com).\n\n1. Um.\n'
+    markdown._parser.core.ruler.disable('exercises')
+    try:
+        before = html_of(source)
+    finally:
+        markdown._parser.core.ruler.enable('exercises')
+
+    assert html_of(source) == before
+
+
+def test_sanitiser_keeps_the_exercise_markup_but_not_scripts():
+    html = clean_html(
+        '<section class="exercises" aria-labelledby="x" onclick="evil()">'
+        '<details class="answer" open><summary>Ver</summary>'
+        '<script>alert(1)</script><p>ok</p></details></section>'
+    )
+
+    assert '<section class="exercises" aria-labelledby="x">' in html
+    assert '<details class="answer"><summary>Ver</summary><p>ok</p></details>' in html
+    assert 'script' not in html
+    assert 'evil' not in html
