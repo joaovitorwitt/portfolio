@@ -11,6 +11,8 @@
     modified_time   datetime, for article pages edited after publishing
     tags            list of strings, for article pages
     noindex         true to keep the page out of search engines
+
+  and an optional `jsonld` dict from website/seo.py for structured data.
 -#}
 {%- set meta = meta | default({}) -%}
 {%- set title = meta.title ~ ' | ' ~ site.title if meta.title else site.title -%}
@@ -79,6 +81,14 @@
   <meta name="twitter:description" content="{{ description }}">
   <meta name="twitter:image" content="{{ site.url ~ og_image if og_image.startswith('/') else og_image }}">
   <meta name="twitter:image:alt" content="{{ title }}">
+  {%- endblock %}
+
+  {#- Structured data from website/seo.py. tojson escapes <, > and &, so no
+      value can close the script. Never build this from strings. #}
+  {%- block jsonld %}
+  {%- if jsonld %}
+  <script type="application/ld+json">{{ jsonld | tojson }}</script>
+  {%- endif %}
   {%- endblock %}
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
