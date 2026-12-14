@@ -16,7 +16,7 @@
   },
   "functions": {
     "app.py": {
-      "excludeFiles": "{public/img/**,public/resume/**,public/*.ico,public/*.png,migrations/**,scripts/**,tests/**}"
+      "excludeFiles": "{public/**,migrations/**,scripts/**,tests/**}"
     }
   },
   "headers": [

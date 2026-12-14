@@ -30,6 +30,12 @@ case $1 in
 
     ;;
 
+    assets)
+
+    python -m website.assets
+
+    ;;
+
     lint)
 
     ruff check . && ruff format --check .
@@ -37,7 +43,7 @@ case $1 in
     ;;
 
     *)
-        echo "Option not found, use one of these: server, install, test, lint"
+        echo "Option not found, use one of these: server, install, test, lint, assets"
         exit 1
     ;;
 esac

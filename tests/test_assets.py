@@ -22,22 +22,56 @@ def test_same_content_same_version_new_content_new_version(tmp_path):
     sheet = tmp_path / 'css' / 'site.css'
     sheet.write_text('body { color: red; }')
 
-    first = assets.versioned_url('/css/site.css', tmp_path)
+    first = assets.versioned_url('/css/site.css', assets.compute_versions(tmp_path))
     assert re.fullmatch(r'/css/site\.css\?v=[0-9a-f]{10}', first)
-    assert assets.versioned_url('/css/site.css', tmp_path) == first
+    again = assets.versioned_url('/css/site.css', assets.compute_versions(tmp_path))
+    assert again == first
 
     sheet.write_text('body { color: blue; }')
-    assert assets.versioned_url('/css/site.css', tmp_path) != first
+    changed = assets.versioned_url('/css/site.css', assets.compute_versions(tmp_path))
+    assert changed != first
 
 
-def test_missing_file_is_served_unversioned(tmp_path):
+def test_line_endings_do_not_change_the_version(tmp_path):
+    """Vercel serves the LF bytes git stores, whatever Windows checked out."""
+    (tmp_path / 'a.js').write_bytes(b'a;\nb;\n')
+    (tmp_path / 'b.js').write_bytes(b'a;\r\nb;\r\n')
+    assert assets.file_version(tmp_path / 'a.js') == assets.file_version(
+        tmp_path / 'b.js'
+    )
+
+
+def test_missing_file_is_served_unversioned():
     # Without ?v= vercel.json applies no immutable cache, so this stays safe.
-    assert assets.versioned_url('/css/gone.css', tmp_path) == '/css/gone.css'
+    assert assets.versioned_url('/css/gone.css', {}) == '/css/gone.css'
 
 
-def test_asset_url_hashes_the_real_file():
+def test_manifest_is_up_to_date():
+    stale = 'website/asset_versions.json is stale: run ./run.sh assets'
+    assert assets.load_manifest() == assets.compute_versions(PUBLIC), stale
+
+
+def test_update_versions_the_css_fonts_and_writes_the_manifest(tmp_path):
+    (tmp_path / 'fonts').mkdir()
+    (tmp_path / 'css').mkdir()
+    (tmp_path / 'fonts' / 'f.woff2').write_bytes(b'\0font')
+    (tmp_path / 'css' / 'globals.css').write_bytes(
+        b'@font-face {\r\n  src: url("/fonts/f.woff2?v=old") format("woff2");\r\n}\r\n'
+    )
+    manifest = tmp_path / 'versions.json'
+
+    assets.update(tmp_path, manifest)
+
+    version = assets.file_version(tmp_path / 'fonts' / 'f.woff2')
+    css = (tmp_path / 'css' / 'globals.css').read_bytes()
+    assert f'url("/fonts/f.woff2?v={version}")'.encode() in css
+    assert css.count(b'\r\n') == 3
+    assert json.loads(manifest.read_text()) == assets.compute_versions(tmp_path)
+
+
+def test_asset_url_uses_the_manifest():
     url = assets.asset_url('/css/site.css')
-    assert url == f'/css/site.css?v={assets.file_version(PUBLIC / "css/site.css")}'
+    assert url == f'/css/site.css?v={assets.load_manifest()["/css/site.css"]}'
 
 
 def test_no_template_links_an_asset_without_asset_url():
@@ -104,11 +138,3 @@ def test_icons_are_cached_for_a_day():
     rules = cache_rules()
     for icon in ('/favicon.ico', '/apple-touch-icon.png'):
         assert cache_control(rules[icon]) == 'public, max-age=86400'
-
-
-def test_function_bundle_keeps_the_hashed_directories():
-    """On Vercel asset_url reads these files from the function's own copy."""
-    excluded = vercel_config()['functions']['app.py']['excludeFiles']
-    assert 'public/**' not in excluded
-    for directory in ('css', 'js', 'fonts'):
-        assert f'public/{directory}' not in excluded
