@@ -12,7 +12,7 @@ from flask import (
     url_for,
 )
 
-from website import feeds, search
+from website import feeds, search, seo
 from website.db import ContentRepository
 
 log = logging.getLogger(__name__)
@@ -60,6 +60,7 @@ def get_or_404(kind: str, slug: str) -> dict:
 def index():
     return render_template(
         'index.html',
+        jsonld=seo.home(),
         articles=repository.search(kind='article', limit=3),
         projects_by_slug={
             project['slug']: project
@@ -70,7 +71,7 @@ def index():
 
 @bp.route('/about')
 def about():
-    return render_template('about.html', meta={'title': 'Sobre'})
+    return render_template('about.html', meta={'title': 'Sobre'}, jsonld=seo.about())
 
 
 @bp.route('/articles')
@@ -138,8 +139,14 @@ def article(slug: str):
         candidates = repository.search(kind='article', tag=item['tags'][0], limit=4)
         related = [a for a in candidates if a['slug'] != item['slug']][:3]
 
+    modified_time = (
+        item['updated_at'] if item['updated_at'] != item['created_at'] else None
+    )
+    url = url_for('pages.article', slug=item['slug'])
+
     return render_template(
         'articles/detail.html',
+        jsonld=seo.blog_posting(item, seo.absolute(url), modified_time),
         article=item,
         related=related,
         adjacent=repository.adjacent('article', item['created_at']),
@@ -151,9 +158,7 @@ def article(slug: str):
             'image_width': item['image_width'],
             'image_height': item['image_height'],
             'published_time': item['created_at'],
-            'modified_time': (
-                item['updated_at'] if item['updated_at'] != item['created_at'] else None
-            ),
+            'modified_time': modified_time,
             'tags': item['tags'],
         },
     )

@@ -710,7 +710,8 @@ def test_every_social_profile_is_linked_with_its_label(client, path):
 
 def test_the_about_page_and_the_footer_list_the_same_profiles(client):
     footer = client.get('/').text.split('<footer', 1)[1]
-    about = client.get('/about').text.split('<footer', 1)[0]
+    # The body only: the head names the same profiles in the JSON-LD sameAs.
+    about = client.get('/about').text.split('<body', 1)[1].split('<footer', 1)[0]
     for link in settings.SOCIAL_LINKS:
         assert footer.count(link['url']) == 1
         assert about.count(link['url']) == 1
