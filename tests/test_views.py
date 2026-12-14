@@ -910,3 +910,18 @@ def test_an_article_without_a_good_video_shows_none(monkeypatch, video_url):
     assert 'video-embed' not in html
     assert 'video.js' not in html
     assert 'ytimg' not in html
+
+
+ANALYTICS_SCRIPT = '/_vercel/insights/script.js'
+
+
+@pytest.mark.parametrize('path', ['/', '/articles', '/articles/newest', '/about'])
+def test_public_pages_load_web_analytics_on_vercel(monkeypatch, client, path):
+    monkeypatch.setattr(settings, 'ON_VERCEL', True)
+
+    assert f'<script src="{ANALYTICS_SCRIPT}" defer></script>' in client.get(path).text
+
+
+@pytest.mark.parametrize('path', ['/', '/articles/newest'])
+def test_web_analytics_stays_off_outside_vercel(client, path):
+    assert ANALYTICS_SCRIPT not in client.get(path).text

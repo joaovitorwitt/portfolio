@@ -98,6 +98,12 @@
   <script src="{{ asset_url('/js/theme.js') }}" defer></script>
   <script src="{{ asset_url('/js/menu.js') }}" defer></script>
   {%- block scripts %}{% endblock %}
+  {#- Vercel Web Analytics: page views without cookies. Same origin, script and
+      beacon both under /_vercel/insights, so the CSP needs nothing more. Only on
+      Vercel; the admin has its own base and never loads it. #}
+  {%- if site.analytics %}
+  <script src="/_vercel/insights/script.js" defer></script>
+  {%- endif %}
 </head>
 <body>
   <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>

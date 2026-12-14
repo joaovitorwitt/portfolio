@@ -299,3 +299,13 @@ they check every visit and usually get a 304. Every page carries
 (`website/cache.py`), in production and preview, so changes are live at once. A
 change made with SQL shows up within five minutes, or right away with the
 admin's "Clear the site cache" button.
+
+### Analytics
+
+Vercel Web Analytics counts page views on the public pages (`base.html` loads
+`/_vercel/insights/script.js` only when running on Vercel; the admin never
+loads it). It sets no cookies and stores no personal data: each view records
+the path, referrer, country, browser, OS and device type, and visitors are told
+apart by a hash of the request that changes every day. Turn it on and read it
+in the Vercel dashboard, under the project's Analytics tab. Script and beacon
+are same-origin, so the Content Security Policy needs nothing extra.
