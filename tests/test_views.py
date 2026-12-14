@@ -8,6 +8,7 @@ from conftest import BLOB_URL, NOW, SITE_URL, FakeRepository, make_content
 import settings
 import website.views
 from website import create_app
+from website import preview as preview_links
 
 
 @pytest.mark.parametrize(
@@ -925,3 +926,121 @@ def test_public_pages_load_web_analytics_on_vercel(monkeypatch, client, path):
 @pytest.mark.parametrize('path', ['/', '/articles/newest'])
 def test_web_analytics_stays_off_outside_vercel(client, path):
     assert ANALYTICS_SCRIPT not in client.get(path).text
+
+
+# Preview links
+
+
+def preview_path(client, slug: str) -> str:
+    with client.application.test_request_context():
+        return preview_links.path(slug)
+
+
+def test_a_preview_link_shows_the_scheduled_article(client, scheduled):
+    response = client.get(preview_path(client, 'upcoming'))
+
+    assert response.status_code == 200
+    assert scheduled['title'] in response.text
+    assert 'Prévia: sai em 6 de dezembro de 2026, às 13h' in response.text
+
+
+def test_the_preview_banner_gives_the_minutes_when_there_are_some(client, scheduled):
+    scheduled['created_at'] += timedelta(minutes=30)
+
+    text = client.get(preview_path(client, 'upcoming')).text
+
+    assert 'às 13h30' in text
+
+
+@pytest.mark.usefixtures('scheduled')
+def test_a_preview_is_never_cached_nor_indexed(client):
+    response = client.get(preview_path(client, 'upcoming'))
+
+    assert 'no-store' in response.headers['Cache-Control']
+    assert 'Vercel-CDN-Cache-Control' not in response.headers
+    assert 'Vercel-Cache-Tag' not in response.headers
+    assert response.headers['X-Robots-Tag'] == 'noindex'
+    assert '<meta name="robots" content="noindex">' in response.text
+
+
+def tampered(token: str) -> str:
+    """One signature character changed, away from the last, which holds spare bits."""
+    swap = 'A' if token[-5] != 'A' else 'B'
+    return token[:-5] + swap + token[-4:]
+
+
+@pytest.mark.usefixtures('scheduled')
+@pytest.mark.parametrize(
+    'query',
+    [
+        '',
+        '?preview=',
+        '?preview=nonsense',
+        'TAMPERED',
+        'OTHER',
+    ],
+)
+def test_a_bad_preview_token_is_a_404(client, query):
+    good = preview_path(client, 'upcoming').split('?')[1]
+    if query == 'TAMPERED':
+        query = '?' + tampered(good)
+    elif query == 'OTHER':
+        query = '?' + preview_path(client, 'newest').split('?')[1]
+
+    assert client.get(f'/articles/upcoming{query}').status_code == 404
+
+
+@pytest.mark.usefixtures('scheduled')
+def test_an_expired_preview_token_is_a_404(monkeypatch, client):
+    path = preview_path(client, 'upcoming')
+    monkeypatch.setattr(preview_links, 'MAX_AGE', -1)
+
+    assert client.get(path).status_code == 404
+
+
+def test_a_hidden_article_has_no_preview(client, scheduled):
+    scheduled['hidden'] = True
+
+    assert client.get(preview_path(client, 'upcoming')).status_code == 404
+
+
+@pytest.mark.usefixtures('scheduled')
+def test_a_token_signed_with_another_key_is_a_404(monkeypatch, client):
+    path = preview_path(client, 'upcoming')
+    monkeypatch.setattr(client.application, 'secret_key', 'another key')
+
+    assert client.get(path).status_code == 404
+
+
+def test_a_preview_link_shows_the_normal_page_once_it_is_out(client, scheduled):
+    path = preview_path(client, 'upcoming')
+    website.views.repository.now = scheduled['created_at']
+
+    response = client.get(path)
+
+    assert response.status_code == 200
+    assert 'Prévia' not in response.text
+    assert 'Vercel-CDN-Cache-Control' in response.headers
+
+
+@pytest.mark.parametrize(
+    'path', ['/', '/articles', '/articles/newest', '/rss.xml', '/sitemap.xml']
+)
+def test_a_preview_leaves_the_article_out_everywhere_else(client, scheduled, path):
+    client.get(preview_path(client, 'upcoming'))
+
+    text = client.get(path).text
+
+    assert scheduled['title'] not in text
+    assert '/articles/upcoming' not in text
+
+
+def test_a_preview_counts_the_article_in_its_series(client, rows, scheduled):
+    for row in rows:
+        if row['slug'] == 'newest':
+            row |= {'series': 'basica', 'series_order': 1}
+    scheduled |= {'series': 'basica', 'series_order': 2}
+
+    text = client.get(preview_path(client, 'upcoming')).text
+
+    assert 'Parte 2 de 2' in text

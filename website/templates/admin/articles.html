@@ -22,6 +22,8 @@
           <span class="actions">
             {% if not article.hidden and not scheduled %}
               <a href="{{ url_for('pages.article', slug=article.slug) }}" target="_blank" rel="noopener">View</a>
+            {% elif scheduled and not article.hidden %}
+              <a href="{{ preview_path(article.slug) }}" target="_blank" rel="noopener" title="Works without logging in for 7 days">Preview</a>
             {% endif %}
             <a href="{{ url_for('admin.edit_article', article_id=article.id) }}">Edit</a>
             {{ visibility_button(article, 'list', csrf_field, csrf_token) }}

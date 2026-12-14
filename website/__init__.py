@@ -3,7 +3,7 @@ import secrets
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from flask import Flask, request
+from flask import Flask, g, request
 
 import settings
 from website import cache, security
@@ -115,6 +115,8 @@ def create_app() -> Flask:
             request.method in ('GET', 'HEAD')
             and response.status_code == 200
             and request.endpoint != 'pages.health'
+            # An article preview: for its owner only, until the article is out.
+            and not g.get('no_store')
         )
         if not cacheable:
             response.cache_control.no_store = True

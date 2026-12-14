@@ -18,7 +18,7 @@ from flask import (
 )
 
 import settings
-from website import auth, cache, publish, saving
+from website import auth, cache, preview, publish, saving
 from website.db import AdminUsers, ArticleAdmin
 
 bp = Blueprint('admin', __name__)
@@ -59,6 +59,7 @@ def inject_admin():
         'admin_name': session.get('admin_name'),
         'now': clock(),
         'publish_time': publish.format_publish_time,
+        'preview_path': preview.path,
     }
 
 

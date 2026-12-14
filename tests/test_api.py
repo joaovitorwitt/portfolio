@@ -18,7 +18,7 @@ import website.admin
 import website.api
 import website.views
 from scripts import create_publish_token
-from website import auth, cache, create_app
+from website import auth, cache, create_app, preview
 
 TOKEN = 'a-publish-token'
 AUTH = {'Authorization': f'Bearer {TOKEN}'}
@@ -397,3 +397,29 @@ def test_too_large_a_request_is_413(app, post, articles):
     assert response.status_code == 413
     assert '4.5 MB' in response.json['errors'][0]
     assert articles.saved == []
+
+
+def test_a_scheduled_article_comes_back_with_a_preview_link(app, post):
+    future = MARKDOWN.replace(b'2026-11-02', b'2026-12-20')
+
+    link = post(markdown=(io.BytesIO(future), 'artigo.md')).json['preview_url']
+
+    path = link.removeprefix(settings.SITE_URL)
+    slug = path.split('?')[0].rsplit('/', 1)[1]
+    token = path.split('?preview=')[1]
+    assert link.startswith(f'{settings.SITE_URL}/articles/')
+    with app.test_request_context():
+        assert preview.opens(token, slug)
+
+
+def test_a_published_article_has_no_preview_link(post):
+    assert 'preview_url' not in post().json
+
+
+def test_a_hidden_scheduled_article_has_no_preview_link(post, articles):
+    articles.by_id[7]['hidden'] = True
+    future = MARKDOWN.replace(b'2026-11-02', b'2026-12-20')
+
+    response = post(slug='old', markdown=(io.BytesIO(future), 'artigo.md'))
+
+    assert 'preview_url' not in response.json
