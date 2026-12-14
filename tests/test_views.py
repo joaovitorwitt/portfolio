@@ -194,13 +194,59 @@ def test_covers_are_resized_on_vercel(monkeypatch, client):
     assert 'sizes="(max-width: 900px) 100vw, 900px"' in html
 
 
-def test_homepage_cards_take_images_from_the_database(monkeypatch, rows):
-    rows.append(make_content('halting', kind='project'))
-    monkeypatch.setattr(website.views, 'repository', FakeRepository(rows))
+def home_with_projects(monkeypatch, rows, projects) -> str:
+    articles = [row for row in rows if row['kind'] != 'project']
+    repository = FakeRepository(articles + projects)
+    monkeypatch.setattr(website.views, 'repository', repository)
+    return create_app().test_client().get('/').text
 
-    html = create_app().test_client().get('/').text
 
-    assert f'{BLOB_URL}/images/project/halting/abc123.png" alt="Halting"' in html
+def project_cards(html: str) -> list[str]:
+    return re.findall(r'<a href="/projects/([^"]+)" class="portfolio-card', html)
+
+
+def test_homepage_shows_the_three_most_recent_projects(monkeypatch, rows):
+    projects = [
+        make_content(f'p{n}', kind='project', created_at=NOW - timedelta(days=n))
+        for n in (1, 2, 3, 4)
+    ]
+    html = home_with_projects(monkeypatch, rows, projects)
+
+    assert project_cards(html) == ['p1', 'p2', 'p3']
+    assert 'class="portfolio-card portfolio-card-3"' in html
+    assert '<h3 class="card-title">Title of p1</h3>' in html
+    assert '<span class="card-subtitle">Description of p2</span>' in html
+    assert f'{BLOB_URL}/images/project/p3/abc123.png" alt="Title of p3"' in html
+    assert 'p4' not in html
+
+
+def test_homepage_never_shows_a_hidden_project(monkeypatch, rows):
+    projects = [
+        make_content('shown', kind='project', created_at=NOW - timedelta(days=2)),
+        make_content(
+            'secret', kind='project', created_at=NOW - timedelta(days=1), hidden=True
+        ),
+    ]
+    html = home_with_projects(monkeypatch, rows, projects)
+
+    assert project_cards(html) == ['shown']
+    assert 'secret' not in html
+
+
+def test_homepage_leaves_the_projects_section_out_without_projects(monkeypatch, rows):
+    html = home_with_projects(monkeypatch, rows, [])
+
+    assert html.count('<a href="/articles/') > 0
+    assert 'id="portfolio"' not in html
+    assert project_cards(html) == []
+
+
+def test_no_template_hardcodes_a_project():
+    templates = Path(website.__file__).parent / 'templates'
+    for template in templates.rglob('*.html'):
+        text = template.read_text(encoding='utf-8')
+        for name in ('Halting', 'Quantum Programming', 'Physics Engine'):
+            assert name not in text, (template, name)
 
 
 def test_nothing_rendered_or_in_a_template_mentions_cloudinary(client):
@@ -339,7 +385,8 @@ def test_home_headings_do_not_skip_levels(client):
 
     assert '<h4' not in html
     assert '<h5' not in html
-    assert html.count('<h3 class="card-title">') == 6
+    # Three article cards and the fixture's one project.
+    assert html.count('<h3 class="card-title">') == 4
 
 
 def test_project_cards_use_h3(client):
