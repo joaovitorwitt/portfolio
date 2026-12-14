@@ -73,6 +73,42 @@ def test_tags_are_lowercase_without_repeats(value, expected):
     assert publish.parse_tags(value) == expected
 
 
+def test_serie_and_ordem_place_an_article_in_a_series():
+    fields = publish.front_matter('---\nserie: "Fisica-Basica"\nordem: 2\n---\n')
+
+    assert publish.parse_series(fields) == (
+        publish.SeriesPlace('fisica-basica', 2),
+        [],
+    )
+
+
+@pytest.mark.parametrize('front', ['', 'serie: ""\nordem: \n', 'tags: [x]\n'])
+def test_no_serie_and_no_ordem_is_no_series(front):
+    fields = publish.front_matter(f'---\n{front}---\n')
+
+    assert publish.parse_series(fields) == (publish.SeriesPlace(None, None), [])
+
+
+@pytest.mark.parametrize(
+    ('front', 'message'),
+    [
+        ('serie: computacao\nordem: dois', 'ordem: dois is not a whole number'),
+        ('serie: computacao\nordem: 1.5', 'ordem: 1.5 is not a whole number'),
+        ('serie: computacao\nordem: 0', 'ordem: 0 is not a whole number'),
+        ('serie: computacao\nordem: -1', 'ordem: -1 is not a whole number'),
+        ('serie: computacao\nordem: ²', 'ordem: ² is not a whole number'),
+        ('serie: computacao', 'serie: computacao but no ordem'),
+        ('ordem: 2', 'ordem: 2 but no serie'),
+        ('serie: Física Básica\nordem: 1', 'lowercase letters, digits and dashes'),
+    ],
+)
+def test_a_bad_series_place_is_an_error(front, message):
+    place, errors = publish.parse_series(publish.front_matter(f'---\n{front}\n---\n'))
+
+    assert place == publish.SeriesPlace(None, None)
+    assert any(message in error for error in errors)
+
+
 def test_dates_parse_with_or_without_quotes():
     assert publish.parse_date('"2026-11-02"') == PublishDate(date(2026, 11, 2))
     assert publish.parse_date('2026-11-02') == PublishDate(date(2026, 11, 2))

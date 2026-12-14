@@ -10,6 +10,7 @@ from typing import NamedTuple
 
 from psycopg.errors import UniqueViolation
 
+import settings
 from website import cache, publish
 
 log = logging.getLogger(__name__)
@@ -72,6 +73,11 @@ def save_article(
         errors.append("Choose the article's .md file.")
 
     fields = publish.front_matter(markdown) if markdown else {}
+    # The series lives only in the front matter, so an edit that sends no file
+    # keeps reading it from the text the article already has.
+    source = markdown if markdown is not None else (existing or {}).get('body_md')
+    place, series_errors = publish.parse_series(publish.front_matter(source or ''))
+    errors += series_errors
     title = sent.title.strip() or publish.field_text(fields, 'titulo')
     description = sent.description.strip() or publish.field_text(fields, 'descricao')
     tags = publish.parse_tags(sent.tags) or publish.parse_tags(fields.get('tags', ''))
@@ -139,6 +145,8 @@ def save_article(
         'image_url': cover.url if cover else old.get('image_url'),
         'image_width': cover.width if cover else old.get('image_width'),
         'image_height': cover.height if cover else old.get('image_height'),
+        'series': place.series,
+        'series_order': place.order,
         'created_at': published,
     }
 
@@ -154,7 +162,9 @@ def save_article(
 
     return SaveResult(
         values,
-        warnings=save_warnings(fields, description, row['body_html'], missing),
+        warnings=save_warnings(
+            fields, description, row['body_html'], missing, place.series
+        ),
         article_id=article_id,
         published=published,
         cache_error=cache.try_purge(purge),
@@ -201,7 +211,11 @@ def publish_time(
 
 
 def save_warnings(
-    fields: dict, description: str, body_html: str, missing: list[str]
+    fields: dict,
+    description: str,
+    body_html: str,
+    missing: list[str],
+    series: str | None = None,
 ) -> list[str]:
     """Things worth a second look that don't stop the save."""
     warnings = []
@@ -220,6 +234,12 @@ def save_warnings(
         warnings.append(
             f'The description has {len(description)} characters; search engines '
             f'cut it at about {publish.DESCRIPTION_LIMIT}.'
+        )
+
+    if series and series not in settings.SERIES:
+        warnings.append(
+            f'The series "{series}" is not in settings.SERIES, so the site shows '
+            'its slug as its name.'
         )
 
     if publish.has_math_errors(body_html):

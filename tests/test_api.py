@@ -255,6 +255,55 @@ def test_a_hidden_article_stays_hidden_and_says_so(post, articles):
     assert any('hidden' in warning for warning in response.json['warnings'])
 
 
+# Series
+
+
+SERIES_MARKDOWN = MARKDOWN.replace(
+    b'status: pronto', b'serie: matematica-basica\nordem: 2\nstatus: pronto'
+)
+
+
+def test_the_series_and_its_order_are_stored(post, articles):
+    response = post(markdown=(io.BytesIO(SERIES_MARKDOWN), 'artigo.md'))
+
+    assert response.status_code == 201
+    assert response.json['warnings'] == []
+    row = articles.by_id[8]
+    assert (row['series'], row['series_order']) == ('matematica-basica', 2)
+
+
+def test_front_matter_without_a_series_clears_it(post, articles):
+    post(markdown=(io.BytesIO(SERIES_MARKDOWN), 'artigo.md'))
+
+    post()
+
+    assert (articles.by_id[8]['series'], articles.by_id[8]['series_order']) == (
+        None,
+        None,
+    )
+
+
+def test_an_unknown_series_is_stored_with_a_warning(post, articles):
+    markdown = SERIES_MARKDOWN.replace(b'matematica-basica', b'quimica')
+
+    response = post(markdown=(io.BytesIO(markdown), 'artigo.md'))
+
+    assert response.status_code == 201
+    assert articles.by_id[8]['series'] == 'quimica'
+    [warning] = response.json['warnings']
+    assert '"quimica" is not in settings.SERIES' in warning
+
+
+def test_an_ordem_that_is_not_a_number_is_refused(post, articles, uploader, purge):
+    markdown = SERIES_MARKDOWN.replace(b'ordem: 2', b'ordem: segunda')
+
+    response = post(markdown=(io.BytesIO(markdown), 'artigo.md'))
+
+    assert response.status_code == 400
+    assert 'ordem: segunda is not a whole number from 1 up.' in response.json['errors']
+    assert_nothing_happened(articles, uploader, purge)
+
+
 # Warnings and errors
 
 

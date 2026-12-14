@@ -156,6 +156,43 @@ def parse_tags(value: str) -> list[str]:
     return tags
 
 
+class SeriesPlace(NamedTuple):
+    series: str | None = None
+    order: int | None = None
+
+
+def parse_series(fields: dict[str, str]) -> tuple[SeriesPlace, list[str]]:
+    """
+    `serie` and `ordem` from front matter, and the errors in them. Both empty,
+    as the articles repository's template leaves them, means no series.
+    """
+    series = field_text(fields, 'serie').strip().lower()
+    order_text = field_text(fields, 'ordem').strip()
+    if not series and not order_text:
+        return SeriesPlace(), []
+
+    errors = []
+    order = None
+    if not series:
+        errors.append(f'The front matter has ordem: {order_text} but no serie.')
+    elif not SLUG.match(series):
+        errors.append(
+            f'The series "{series}" may only have lowercase letters, digits and dashes.'
+        )
+
+    if not order_text:
+        errors.append(f'The front matter has serie: {series} but no ordem.')
+    elif not order_text.isascii() or not order_text.isdigit() or int(order_text) < 1:
+        errors.append(f'ordem: {order_text} is not a whole number from 1 up.')
+    else:
+        order = int(order_text)
+
+    if errors:
+        return SeriesPlace(), errors
+
+    return SeriesPlace(series, order), []
+
+
 class PublishDate(NamedTuple):
     day: date
     # Brasília time, to the minute. None when only the day was given.

@@ -663,6 +663,18 @@ def test_missing_images_and_a_draft_status_are_warnings(admin, articles):
     assert any('status: rascunho' in message for message in messages)
 
 
+def test_an_edit_without_a_file_keeps_the_series_of_the_stored_text(admin, articles):
+    articles.by_id[7]['body_md'] = (
+        '---\nserie: fisica-basica\nordem: 3\n---\n\n## Old\n'
+    )
+
+    response = admin.post('/admin/articles/7', data=form(title='Renamed'))
+
+    assert response.status_code == 302
+    row = articles.saved[-1]
+    assert (row['series'], row['series_order']) == ('fisica-basica', 3)
+
+
 def test_a_long_description_is_a_warning(admin, articles):
     admin.post('/admin/articles/new', data=article_form(description='x' * 200))
 

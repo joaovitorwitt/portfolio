@@ -107,6 +107,15 @@ ready, upload its `artigo.md` together with the files from its `imagens/` folder
 - **Fields:** title, description, tags and date fill in from the front matter
   (`titulo`, `descricao`, `tags`, `data`). Anything typed in the form wins. The
   slug comes from the title. Tags are saved in lowercase.
+- **Series:** `serie` (a slug, such as `matematica-basica`) and `ordem` (1, 2,
+  …) come only from the front matter: the form has no field for them. An
+  article that has them shows "Parte 2 de 3 da série …" under its date, which
+  opens to the series' published articles in order. Both left empty means no
+  series, and saving a file without them clears an old one. An `ordem` that
+  isn't a whole number from 1 up, or one of the two without the other, stops
+  the save. The displayed names live in `settings.SERIES`; a slug missing there
+  is saved with a warning and shown as it is. Needs migration `010`.
+  Previous/next at the bottom of an article still follows publication date.
 - **Images:** each relative reference, such as `![x](imagens/x.png)`, is matched
   to a chosen file by name, uploaded to Blob and pointed at it with its size. A
   path with spaces must be written as `<imagens/a b.png>` or with `%20`. Images
