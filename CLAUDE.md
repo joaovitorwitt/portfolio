@@ -8,6 +8,7 @@ Run from Git Bash. `run.sh` finds `.venv` by itself.
 
 - `./run.sh test`: pytest. Never touches a database.
 - `./run.sh lint`: ruff check and format check.
+- `./run.sh assets`: refresh the asset hashes after editing `public/css`, `js` or `fonts`.
 - `gh` isn't on PATH: use `"/c/Program Files/GitHub CLI/gh.exe"`.
 
 ## Production safety
@@ -71,3 +72,8 @@ line, and list anything that needs the desktop up front.
   `requirements-dev.txt`. Don't add a `pyproject.toml`: Vercel would read it as a
   dependency manifest.
 - Static files live in `public/`, served from the site root.
+- Templates link CSS, JS and fonts through `asset_url('/css/x.css')`, which adds
+  `?v=<hash>`; `vercel.json` caches those URLs for a year. The hashes live in
+  `website/asset_versions.json` (Vercel leaves `public/` out of the function):
+  after changing anything in `public/css`, `js` or `fonts`, run `./run.sh assets`.
+  The tests fail while it is stale.

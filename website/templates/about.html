@@ -3,16 +3,16 @@
 {%- from 'partials/icons.html' import icon %}
 
 {% block styles %}
-  <link rel="stylesheet" href="/css/components/reveal.modules.css">
-  <link rel="stylesheet" href="/css/pages/about/about.modules.css">
-  <link rel="stylesheet" href="/css/components/pageglow.modules.css">
+  <link rel="stylesheet" href="{{ asset_url('/css/components/reveal.modules.css') }}">
+  <link rel="stylesheet" href="{{ asset_url('/css/pages/about/about.modules.css') }}">
+  <link rel="stylesheet" href="{{ asset_url('/css/components/pageglow.modules.css') }}">
   {#- The hidden state lives in CSS, so without JS the reveal would never
       fire and the page would stay invisible. #}
   <noscript><style>.reveal { opacity: 1; transform: none; }</style></noscript>
 {%- endblock %}
 
 {% block scripts %}
-  <script src="/js/reveal.js" defer></script>
+  <script src="{{ asset_url('/js/reveal.js') }}" defer></script>
 {%- endblock %}
 
 {% block body %}

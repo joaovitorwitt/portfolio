@@ -3,12 +3,12 @@
 {%- from 'partials/icons.html' import icon %}
 
 {% block styles %}
-  <link rel="stylesheet" href="/css/pages/articles/articles.modules.css">
-  <link rel="stylesheet" href="/css/components/roundbutton.modules.css">
+  <link rel="stylesheet" href="{{ asset_url('/css/pages/articles/articles.modules.css') }}">
+  <link rel="stylesheet" href="{{ asset_url('/css/components/roundbutton.modules.css') }}">
 {%- endblock %}
 
 {% block scripts %}
-  <script src="/js/search.js" defer></script>
+  <script src="{{ asset_url('/js/search.js') }}" defer></script>
 {%- endblock %}
 
 {% block body %}

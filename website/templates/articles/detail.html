@@ -2,21 +2,21 @@
 {%- from 'partials/components.html' import cover, round_button, article_subtitle, toc_list %}
 
 {% block styles %}
-  <link rel="stylesheet" href="/css/pages/article/article.modules.css">
-  <link rel="stylesheet" href="/css/components/roundbutton.modules.css">
-  <link rel="stylesheet" href="/css/components/related-articles.modules.css">
-  <link rel="stylesheet" href="/css/components/reading-progress.modules.css">
-  <link rel="stylesheet" href="/css/components/share-buttons.modules.css">
+  <link rel="stylesheet" href="{{ asset_url('/css/pages/article/article.modules.css') }}">
+  <link rel="stylesheet" href="{{ asset_url('/css/components/roundbutton.modules.css') }}">
+  <link rel="stylesheet" href="{{ asset_url('/css/components/related-articles.modules.css') }}">
+  <link rel="stylesheet" href="{{ asset_url('/css/components/reading-progress.modules.css') }}">
+  <link rel="stylesheet" href="{{ asset_url('/css/components/share-buttons.modules.css') }}">
   {%- if article.body_html %}
-  <link rel="stylesheet" href="/css/components/prose.modules.css">
-  <link rel="stylesheet" href="/css/components/code.modules.css">
+  <link rel="stylesheet" href="{{ asset_url('/css/components/prose.modules.css') }}">
+  <link rel="stylesheet" href="{{ asset_url('/css/components/code.modules.css') }}">
   {%- endif %}
-  <link rel="stylesheet" href="/css/pages/article/print.css" media="print">
+  <link rel="stylesheet" href="{{ asset_url('/css/pages/article/print.css') }}" media="print">
 {%- endblock %}
 
 {% block scripts %}
-  <script src="/js/reading-progress.js" defer></script>
-  <script src="/js/share.js" defer></script>
+  <script src="{{ asset_url('/js/reading-progress.js') }}" defer></script>
+  <script src="{{ asset_url('/js/share.js') }}" defer></script>
 {%- endblock %}
 
 {% block body %}

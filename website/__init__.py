@@ -133,11 +133,12 @@ def create_app() -> Flask:
         response.add_etag()
         return response.make_conditional(request)
 
-    from website import filters
+    from website import assets, filters
     from website.admin import bp as admin_bp
     from website.api import bp as api_bp
     from website.views import bp
 
+    assets.register(app)
     filters.register(app)
     app.register_blueprint(bp)
     app.register_blueprint(admin_bp, url_prefix=ADMIN_PREFIX)
