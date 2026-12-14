@@ -299,6 +299,7 @@ Project environment variables:
 | `VERCEL_API_TOKEN` | token scoped to this project (vercel.com/account/tokens), so the admin can clear the CDN cache after a save. Also in the local `.env` |
 | `VERCEL_PROJECT_ID` | Settings -> General -> Project ID. Also in the local `.env` |
 | `VERCEL_TEAM_ID` | only for a token not scoped to a team or project |
+| `GOOGLE_SITE_VERIFICATION` | optional, for Production: the `content` of Search Console's verification tag (see below) |
 
 Pages are cached for 5 minutes by Vercel's CDN (`Vercel-CDN-Cache-Control`,
 which never reaches the browser). Browsers get `max-age=0, must-revalidate`, so
@@ -317,3 +318,20 @@ the path, referrer, country, browser, OS and device type, and visitors are told
 apart by a hash of the request that changes every day. Turn it on and read it
 in the Vercel dashboard, under the project's Analytics tab. Script and beacon
 are same-origin, so the Content Security Policy needs nothing extra.
+
+### Search Console
+
+Google Search Console shows which searches lead to the site, each page's
+position and the pages Google hasn't indexed. When `GOOGLE_SITE_VERIFICATION`
+is set, every public page carries `<meta name="google-site-verification">`.
+
+1. In Search Console, add a **URL prefix** property for the production address
+   (`SITE_URL`) and choose the **HTML tag** verification method.
+2. Copy only the tag's `content` value into `GOOGLE_SITE_VERIFICATION` on
+   Vercel (Production) and redeploy.
+3. Press **Verify**. Keep the variable set afterwards: Google checks again now
+   and then.
+4. Under **Sitemaps**, submit `sitemap.xml` (`robots.txt` also points to it).
+   It shows as read once Google fetches it, usually within a day.
+
+A custom domain (#52) is a new property, verified the same way.

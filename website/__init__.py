@@ -68,6 +68,7 @@ def create_app() -> Flask:
                 'social_links': settings.SOCIAL_LINKS,
                 # Vercel Web Analytics only where its endpoint exists.
                 'analytics': settings.ON_VERCEL,
+                'google_site_verification': settings.GOOGLE_SITE_VERIFICATION,
             },
             'page_url': settings.SITE_URL + request.path,
             'now_year': datetime.now(UTC).year,

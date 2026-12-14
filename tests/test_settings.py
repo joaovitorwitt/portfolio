@@ -40,3 +40,17 @@ def test_an_explicit_site_url_wins(monkeypatch):
     monkeypatch.setenv('VERCEL_PROJECT_PRODUCTION_URL', 'example.com')
 
     assert load_fresh_settings().SITE_URL == 'https://site.example'
+
+
+def test_search_console_verification_is_empty_by_default(monkeypatch):
+    monkeypatch.setattr(dotenv, 'load_dotenv', lambda *args, **kwargs: False)
+    monkeypatch.delenv('GOOGLE_SITE_VERIFICATION', raising=False)
+
+    assert load_fresh_settings().GOOGLE_SITE_VERIFICATION == ''
+
+
+def test_search_console_verification_reads_the_environment(monkeypatch):
+    monkeypatch.setattr(dotenv, 'load_dotenv', lambda *args, **kwargs: False)
+    monkeypatch.setenv('GOOGLE_SITE_VERIFICATION', '  abc-123  ')
+
+    assert load_fresh_settings().GOOGLE_SITE_VERIFICATION == 'abc-123'
