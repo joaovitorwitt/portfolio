@@ -20,6 +20,9 @@
   {%- if article.body_html %}
   <script src="{{ asset_url('/js/code-copy.js') }}" defer></script>
   {%- endif %}
+  {%- if video %}
+  <script src="{{ asset_url('/js/video.js') }}" defer></script>
+  {%- endif %}
 {%- endblock %}
 
 {% block body %}
@@ -57,6 +60,18 @@
 
         {%- if article.image_url %}
         {{ cover(article, display=1600, sizes='(max-width: 900px) 100vw, 900px', priority=True) }}
+        {%- endif %}
+
+        {%- if video %}
+        {#- A link to the video until it is clicked: video.js then swaps in the
+            player, so YouTube's script and cookies load only when asked for. #}
+        <div class="video-embed" data-embed="{{ video.embed }}" data-title="{{ article.title }}">
+          <a class="video-link" href="{{ video.url }}">
+            <img src="{{ video.thumbnail }}" alt="" width="480" height="360" loading="lazy" decoding="async">
+            <span class="video-play" aria-hidden="true"></span>
+            <span class="video-label">Assistir ao vídeo</span>
+          </a>
+        </div>
         {%- endif %}
       </div>
 

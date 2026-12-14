@@ -13,7 +13,7 @@ from flask import (
 )
 
 import settings
-from website import feeds, search, seo
+from website import feeds, publish, search, seo
 from website.db import ContentRepository
 
 log = logging.getLogger(__name__)
@@ -74,6 +74,22 @@ def series_box(item: dict) -> dict | None:
         'name': settings.SERIES.get(item['series'], item['series']),
         'position': slugs.index(item['slug']) + 1,
         'parts': parts,
+    }
+
+
+def video_embed(item: dict) -> dict | None:
+    """
+    The links for the article's video. The id is checked again here, so nothing
+    but a well-formed one ever reaches a URL or an attribute.
+    """
+    video_id = publish.youtube_id(item.get('video_url') or '')
+    if video_id is None:
+        return None
+
+    return {
+        'url': publish.YOUTUBE_WATCH + video_id,
+        'thumbnail': publish.YOUTUBE_THUMBNAIL.format(video_id),
+        'embed': publish.YOUTUBE_EMBED.format(video_id),
     }
 
 
@@ -168,6 +184,7 @@ def article(slug: str):
         article=item,
         related=related,
         series=series_box(item),
+        video=video_embed(item),
         adjacent=repository.adjacent('article', item['created_at']),
         meta={
             'title': item['title'],

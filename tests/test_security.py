@@ -81,6 +81,15 @@ def test_a_304_carries_them(client):
     assert_security_headers(response)
 
 
+def test_the_policy_allows_the_youtube_thumbnail_and_player(client):
+    policy = client.get('/').headers[CSP]
+
+    img_src = re.search(r'img-src ([^;]+)', policy).group(1).split()
+    frame_src = re.search(r'frame-src ([^;]+)', policy).group(1).split()
+    assert 'https://i.ytimg.com' in img_src
+    assert frame_src == ['https://www.youtube-nocookie.com']
+
+
 def test_admin_pages_still_refuse_frames(client):
     assert client.get('/admin/login').headers['X-Frame-Options'] == 'DENY'
 
