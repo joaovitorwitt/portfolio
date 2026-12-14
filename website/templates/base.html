@@ -26,18 +26,10 @@
 
   {#- Runs before the stylesheets so the first paint already uses the right
       theme. A saved choice wins; otherwise the OS preference decides. Uses the
-      same localStorage key next-themes did, so returning visitors keep theirs. #}
-  <script>
-    (function () {
-      var theme;
-      try { theme = localStorage.getItem('theme'); } catch (e) {}
-      if (theme !== 'light' && theme !== 'dark') {
-        theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-      }
-      document.documentElement.dataset.theme = theme;
-      document.documentElement.style.colorScheme = theme;
-    })();
-  </script>
+      same localStorage key next-themes did, so returning visitors keep theirs.
+      The Content Security Policy allows it by hash, computed from this file
+      at startup (website/security.py), so editing it needs nothing else. #}
+  <script>{% include 'partials/theme_script.js' %}</script>
 
   <title>{{ title }}</title>
   <meta name="description" content="{{ description }}">

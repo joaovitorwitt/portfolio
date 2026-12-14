@@ -6,7 +6,7 @@ from pathlib import Path
 from flask import Flask, request
 
 import settings
-from website import cache
+from website import cache, security
 
 # Vercel serves public/ from its CDN at the site root, before a request ever
 # reaches the function, and advises against Flask's static folder. Locally the
@@ -70,6 +70,17 @@ def create_app() -> Flask:
             'page_url': settings.SITE_URL + request.path,
             'now_year': datetime.now(UTC).year,
         }
+
+    security_headers = security.headers(app.jinja_env)
+
+    @app.after_request
+    def add_security_headers(response):
+        """
+        On every response the function sends, errors and JSON included. Files
+        from public/ never reach it on Vercel; locally they get them too.
+        """
+        response.headers.update(security_headers)
+        return response
 
     @app.after_request
     def add_cache_headers(response):
