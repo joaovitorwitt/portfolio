@@ -20,7 +20,7 @@ BLOB_IMAGES = 'https://*.public.blob.vercel-storage.com'
 
 # While true the policy is only reported in the browser console, never
 # enforced. Used to try a new policy on a preview deployment first.
-REPORT_ONLY = True
+REPORT_ONLY = False
 
 
 def script_hash(source: str) -> str:
