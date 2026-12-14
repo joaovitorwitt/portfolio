@@ -8,6 +8,7 @@ Run from Git Bash. `run.sh` finds `.venv` by itself.
 
 - `./run.sh test`: pytest. Never touches a database.
 - `./run.sh lint`: ruff check and format check.
+- `./run.sh assets`: refresh the asset hashes after editing `public/css`, `js` or `fonts`.
 - `gh` isn't on PATH: use `"/c/Program Files/GitHub CLI/gh.exe"`.
 
 ## Production safety
