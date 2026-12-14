@@ -29,7 +29,7 @@ def test_every_font_face_url_exists_under_public_fonts():
     assert urls
     for url in urls:
         assert url.startswith('/fonts/'), url
-        assert (PUBLIC / url.lstrip('/')).is_file(), url
+        assert (PUBLIC / url.split('?')[0].lstrip('/')).is_file(), url
 
 
 def test_both_families_have_latin_and_latin_ext_with_swap():
@@ -48,7 +48,10 @@ def test_licenses_sit_next_to_the_fonts():
 
 def test_preloaded_fonts_exist():
     base = (TEMPLATES / 'base.html').read_text(encoding='utf-8')
-    preloads = re.findall(r'<link rel="preload" href="([^"]+)" as="font"', base)
+    preloads = re.findall(
+        r'<link rel="preload" href="\{\{ asset_url\(\'([^\']+)\'\) \}\}" as="font"',
+        base,
+    )
     assert preloads
     for href in preloads:
         assert (PUBLIC / href.lstrip('/')).is_file(), href
