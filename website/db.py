@@ -29,6 +29,8 @@ CONTENT_COLUMNS = (
     'image_height',
     'repo_url',
     'tags',
+    'series',
+    'series_order',
     'created_at',
     'updated_at',
 )
@@ -228,6 +230,17 @@ class ContentRepository:
 
         return row
 
+    def series(self, series: str) -> list[dict]:
+        """The articles of a series, in the order its `ordem` fields give."""
+        query = (
+            'SELECT slug, title, series_order FROM content '
+            f"WHERE kind = 'article' AND series = %s AND {VISIBLE} "
+            'ORDER BY series_order, created_at'
+        )
+
+        with get_pool().connection() as conn:
+            return conn.execute(query, (series,)).fetchall()
+
     def adjacent(self, kind: str, created_at: datetime) -> dict:
         """The items published just before and just after the given date."""
         query = (
@@ -387,12 +400,14 @@ ARTICLE_WRITE_COLUMNS = (
     'toc',
     'word_count',
     'body_text',
+    'series',
+    'series_order',
     'created_at',
 )
 
 _ADMIN_ARTICLE_COLUMNS = (
     'id, slug, title, description, tags, image_url, image_width, image_height, '
-    'body_md, hidden, created_at, updated_at'
+    'body_md, series, series_order, hidden, created_at, updated_at'
 )
 
 
