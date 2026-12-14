@@ -31,6 +31,7 @@ CONTENT_COLUMNS = (
     'tags',
     'series',
     'series_order',
+    'video_url',
     'created_at',
     'updated_at',
 )
@@ -402,12 +403,13 @@ ARTICLE_WRITE_COLUMNS = (
     'body_text',
     'series',
     'series_order',
+    'video_url',
     'created_at',
 )
 
 _ADMIN_ARTICLE_COLUMNS = (
     'id, slug, title, description, tags, image_url, image_width, image_height, '
-    'body_md, series, series_order, hidden, created_at, updated_at'
+    'body_md, series, series_order, video_url, hidden, created_at, updated_at'
 )
 
 

@@ -21,7 +21,7 @@ import xml.etree.ElementTree as ElementTree
 from collections.abc import Iterable
 from datetime import UTC, date, datetime, time
 from typing import NamedTuple
-from urllib.parse import unquote
+from urllib.parse import parse_qs, unquote, urlsplit
 
 from PIL import Image, UnidentifiedImageError
 
@@ -191,6 +191,59 @@ def parse_series(fields: dict[str, str]) -> tuple[SeriesPlace, list[str]]:
         return SeriesPlace(), errors
 
     return SeriesPlace(series, order), []
+
+
+YOUTUBE_ID = re.compile(r'[A-Za-z0-9_-]{11}')
+YOUTUBE_WATCH = 'https://www.youtube.com/watch?v='
+# The thumbnail shown before the click, and the player loaded after it. The
+# Content Security Policy in website/security.py allows these two hosts.
+YOUTUBE_THUMBNAIL = 'https://i.ytimg.com/vi/{}/hqdefault.jpg'
+YOUTUBE_EMBED = 'https://www.youtube-nocookie.com/embed/{}?autoplay=1'
+_YOUTUBE_HOSTS = {'youtube.com', 'www.youtube.com', 'm.youtube.com'}
+
+
+def youtube_id(url: str) -> str | None:
+    """
+    The video id of a youtube.com/watch?v=, youtu.be/ or youtube.com/shorts/
+    link, or None for anything else: another site, a playlist, a channel or an
+    id that isn't exactly 11 letters, digits, dashes and underscores.
+    """
+    try:
+        parts = urlsplit(url.strip())
+    except ValueError:
+        return None
+    if parts.scheme not in ('http', 'https') or parts.port or parts.username:
+        return None
+
+    host = (parts.hostname or '').lower()
+    path = parts.path.rstrip('/')
+    if host == 'youtu.be':
+        candidate = path.removeprefix('/')
+    elif host in _YOUTUBE_HOSTS and path == '/watch':
+        values = parse_qs(parts.query).get('v', [])
+        candidate = values[0] if len(values) == 1 else ''
+    elif host in _YOUTUBE_HOSTS and path.startswith('/shorts/'):
+        candidate = path.removeprefix('/shorts/')
+    else:
+        return None
+
+    return candidate if YOUTUBE_ID.fullmatch(candidate) else None
+
+
+def parse_video(fields: dict[str, str]) -> tuple[str | None, list[str]]:
+    """
+    The `video` front matter field as https://www.youtube.com/watch?v=<id>, and
+    the errors in it. Empty means no video.
+    """
+    value = field_text(fields, 'video').strip()
+    if not value:
+        return None, []
+
+    video_id = youtube_id(value)
+    if video_id is None:
+        return None, [f'video: {value} is not a link to a YouTube video.']
+
+    return YOUTUBE_WATCH + video_id, []
 
 
 class PublishDate(NamedTuple):

@@ -18,6 +18,10 @@ THEME_SCRIPT_TEMPLATE = 'partials/theme_script.js'
 # optimiser serves resized copies from the site itself.
 BLOB_IMAGES = 'https://*.public.blob.vercel-storage.com'
 
+# An article's video: its thumbnail, and the player loaded when it is clicked.
+YOUTUBE_THUMBNAILS = 'https://i.ytimg.com'
+YOUTUBE_PLAYER = 'https://www.youtube-nocookie.com'
+
 # While true the policy is only reported in the browser console, never
 # enforced. Used to try a new policy on a preview deployment first.
 REPORT_ONLY = False
@@ -34,8 +38,9 @@ def content_security_policy(theme_script: str) -> str:
         'script-src': f"'self' {script_hash(theme_script)}",
         # Templates still use style="" attributes.
         'style-src': "'self' 'unsafe-inline'",
-        'img-src': f"'self' data: {BLOB_IMAGES}",
+        'img-src': f"'self' data: {BLOB_IMAGES} {YOUTUBE_THUMBNAILS}",
         'font-src': "'self'",
+        'frame-src': YOUTUBE_PLAYER,
         'connect-src': "'self'",
         'frame-ancestors': "'none'",
         'base-uri': "'self'",

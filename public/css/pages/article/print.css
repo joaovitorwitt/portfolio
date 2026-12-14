@@ -14,7 +14,8 @@ header,
 .heading-anchor,
 .article-pagination,
 .related-articles,
-.large-button-container {
+.large-button-container,
+.video-embed {
   display: none !important;
 }
 

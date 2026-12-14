@@ -34,6 +34,7 @@ def make_content(slug: str, kind: str = 'article', **overrides) -> dict:
         'tags': ['physics'],
         'series': None,
         'series_order': None,
+        'video_url': None,
         'created_at': CREATED_AT,
         'updated_at': overrides.get('created_at', CREATED_AT),
     } | overrides

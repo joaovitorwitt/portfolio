@@ -116,6 +116,14 @@ ready, upload its `artigo.md` together with the files from its `imagens/` folder
   the save. The displayed names live in `settings.SERIES`; a slug missing there
   is saved with a warning and shown as it is. Needs migration `010`.
   Previous/next at the bottom of an article still follows publication date.
+- **Video:** `video` takes the link to the article's YouTube video
+  (`youtube.com/watch?v=…`, `youtu.be/…` or `youtube.com/shorts/…`) and is
+  stored as `https://www.youtube.com/watch?v=<id>`. It also comes only from the
+  front matter. The article then shows the video's thumbnail under its cover;
+  YouTube's player (from youtube-nocookie.com) loads only when it is clicked,
+  and without JavaScript the thumbnail is a link to the video. A link to
+  another site, a playlist or a channel stops the save; no `video` clears an
+  old one. Needs migration `011`.
 - **Images:** each relative reference, such as `![x](imagens/x.png)`, is matched
   to a chosen file by name, uploaded to Blob and pointed at it with its size. A
   path with spaces must be written as `<imagens/a b.png>` or with `%20`. Images

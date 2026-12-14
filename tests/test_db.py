@@ -151,6 +151,12 @@ def test_pages_and_the_admin_read_the_series():
     assert 'series, series_order' in website.db._ADMIN_ARTICLE_COLUMNS
 
 
+def test_pages_and_the_admin_read_the_video():
+    assert 'video_url' in CONTENT_COLUMNS
+    assert 'video_url' in website.db._ADMIN_ARTICLE_COLUMNS
+    assert 'video_url' in website.db.ARTICLE_WRITE_COLUMNS
+
+
 def test_body_md_stays_out_of_what_pages_read():
     assert 'body_md' not in CONTENT_COLUMNS
     assert {'body_html', 'has_math', 'toc', 'word_count', 'updated_at'} <= set(
@@ -354,6 +360,7 @@ def article_fields(**overrides) -> dict:
         'body_text': 'T',
         'series': 'fisica-basica',
         'series_order': 2,
+        'video_url': None,
         'created_at': datetime(2026, 11, 2, 12, tzinfo=UTC),
     } | overrides
 
@@ -487,5 +494,17 @@ def test_migration_010_only_adds_the_series_columns():
         'create index if not exists content_series_idx on content (series, series_order)'
         in flat
     )
+    statements = [line for line in flat.split(';') if 'drop' in line]
+    assert statements == []
+
+
+MIGRATION_011 = MIGRATION_009.with_name('011_article_video.sql')
+
+
+def test_migration_011_only_adds_the_video_column():
+    flat = ' '.join(MIGRATION_011.read_text(encoding='utf-8').lower().split())
+
+    assert 'alter table content add column if not exists video_url text;' in flat
+    assert 'content_video_url_youtube' in flat
     statements = [line for line in flat.split(';') if 'drop' in line]
     assert statements == []

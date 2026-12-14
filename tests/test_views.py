@@ -872,3 +872,41 @@ def test_social_profile_urls_live_only_in_settings():
         text = source.read_text(encoding='utf-8')
         for profile in profiles:
             assert profile not in text, f'{profile} in {source.name}'
+
+
+def test_an_article_with_a_video_shows_its_thumbnail_link(monkeypatch):
+    rows = [
+        make_content(
+            'with-video', video_url='https://www.youtube.com/watch?v=dQw4w9WgXcQ'
+        )
+    ]
+    monkeypatch.setattr(website.views, 'repository', FakeRepository(rows))
+
+    html = create_app().test_client().get('/articles/with-video').text
+
+    assert (
+        '<div class="video-embed" '
+        'data-embed="https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=1" '
+        'data-title="Title of with-video">'
+    ) in html
+    assert (
+        '<a class="video-link" href="https://www.youtube.com/watch?v=dQw4w9WgXcQ">'
+    ) in html
+    assert 'src="https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg"' in html
+    assert 'Assistir ao vídeo' in html
+    assert re.search(r'<script src="/js/video\.js\?v=\w+" defer>', html)
+    assert '<iframe' not in html
+
+
+@pytest.mark.parametrize(
+    'video_url', [None, '', 'https://www.youtube.com/watch?v=x"><script>']
+)
+def test_an_article_without_a_good_video_shows_none(monkeypatch, video_url):
+    rows = [make_content('no-video', video_url=video_url)]
+    monkeypatch.setattr(website.views, 'repository', FakeRepository(rows))
+
+    html = create_app().test_client().get('/articles/no-video').text
+
+    assert 'video-embed' not in html
+    assert 'video.js' not in html
+    assert 'ytimg' not in html
