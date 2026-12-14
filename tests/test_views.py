@@ -1044,3 +1044,30 @@ def test_a_preview_counts_the_article_in_its_series(client, rows, scheduled):
     text = client.get(preview_path(client, 'upcoming')).text
 
     assert 'Parte 2 de 2' in text
+
+
+VERIFICATION_META = '<meta name="google-site-verification"'
+
+
+@pytest.mark.parametrize('path', ['/', '/articles/newest', '/about'])
+def test_search_console_tag_appears_when_set(monkeypatch, client, path):
+    monkeypatch.setattr(settings, 'GOOGLE_SITE_VERIFICATION', 'abc-123_XYZ')
+
+    html = client.get(path).text
+
+    assert f'{VERIFICATION_META} content="abc-123_XYZ">' in html
+
+
+def test_search_console_tag_is_absent_by_default(monkeypatch, client):
+    monkeypatch.setattr(settings, 'GOOGLE_SITE_VERIFICATION', '')
+
+    assert VERIFICATION_META not in client.get('/').text
+
+
+def test_search_console_value_is_escaped(monkeypatch, client):
+    monkeypatch.setattr(settings, 'GOOGLE_SITE_VERIFICATION', 'x"><script>')
+
+    html = client.get('/').text
+
+    assert f'{VERIFICATION_META} content="x&#34;&gt;&lt;script&gt;">' in html
+    assert '"><script>' not in html

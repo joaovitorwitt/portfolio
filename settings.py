@@ -104,6 +104,11 @@ SERIES = {
 # that right if it comes back.
 SITE_TIMEZONE = ZoneInfo('America/Sao_Paulo')
 
+# The content of Google Search Console's verification tag (the HTML tag
+# method). When set, every public page carries
+# <meta name="google-site-verification">; empty leaves the tag out.
+GOOGLE_SITE_VERIFICATION = os.environ.get('GOOGLE_SITE_VERIFICATION', '').strip()
+
 # Fallback preview image for link unfurls on pages without their own.
 SITE_IMAGE = '/img/about.jpg'
 SITE_IMAGE_WIDTH = 958

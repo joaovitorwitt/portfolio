@@ -38,6 +38,9 @@
   {%- if meta.noindex %}
   <meta name="robots" content="noindex">
   {%- endif %}
+  {%- if site.google_site_verification %}
+  <meta name="google-site-verification" content="{{ site.google_site_verification }}">
+  {%- endif %}
   {#- page_url leaves out the query string, so /articles?q=… points at /articles. #}
   <link rel="canonical" href="{{ page_url }}">
   <link rel="icon" href="/favicon.ico" sizes="any">
