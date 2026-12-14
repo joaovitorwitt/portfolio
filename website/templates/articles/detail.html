@@ -40,6 +40,21 @@
         <div class="article-data">
           <span>{{ article.created_at | date }}{% if article.body_html %} · {{ article.word_count | minutes_to_read }} min de leitura{% endif %}</span>        </div>
 
+        {%- if series %}
+        <details class="series-box">
+          <summary>Parte {{ series.position }} de {{ series.parts | length }} da série {{ series.name }}</summary>
+          <ol class="series-list">
+            {%- for part in series.parts %}
+            {%- if part.slug == article.slug %}
+            <li><span aria-current="page">{{ part.title }}</span></li>
+            {%- else %}
+            <li><a href="/articles/{{ part.slug }}">{{ part.title }}</a></li>
+            {%- endif %}
+            {%- endfor %}
+          </ol>
+        </details>
+        {%- endif %}
+
         {%- if article.image_url %}
         {{ cover(article, display=1600, sizes='(max-width: 900px) 100vw, 900px', priority=True) }}
         {%- endif %}
