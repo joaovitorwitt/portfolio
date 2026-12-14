@@ -2,16 +2,16 @@
 {%- from 'partials/components.html' import cover, round_button, article_subtitle %}
 
 {% block styles %}
-  <link rel="stylesheet" href="/css/components/hero.modules.css">
-  <link rel="stylesheet" href="/css/components/articles-section.modules.css">
-  <link rel="stylesheet" href="/css/components/roundbutton.modules.css">
-  <link rel="stylesheet" href="/css/components/portfolio.modules.css">
-  <link rel="stylesheet" href="/css/components/footer.modules.css">
-  <link rel="stylesheet" href="/css/components/shooting-stars.modules.css">
+  <link rel="stylesheet" href="{{ asset_url('/css/components/hero.modules.css') }}">
+  <link rel="stylesheet" href="{{ asset_url('/css/components/articles-section.modules.css') }}">
+  <link rel="stylesheet" href="{{ asset_url('/css/components/roundbutton.modules.css') }}">
+  <link rel="stylesheet" href="{{ asset_url('/css/components/portfolio.modules.css') }}">
+  <link rel="stylesheet" href="{{ asset_url('/css/components/footer.modules.css') }}">
+  <link rel="stylesheet" href="{{ asset_url('/css/components/shooting-stars.modules.css') }}">
 {%- endblock %}
 
 {% block scripts %}
-  <script src="/js/hero.js" defer></script>
+  <script src="{{ asset_url('/js/hero.js') }}" defer></script>
 {%- endblock %}
 
 {% block body %}

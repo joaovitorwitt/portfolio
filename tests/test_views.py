@@ -1,3 +1,4 @@
+import re
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -378,7 +379,9 @@ def test_article_list_has_a_search_form_that_works_without_javascript(client):
     assert '<form class="search-form" method="get" action="/articles"' in html
     assert '<label class="search-label" for="search-q">' in html
     assert 'name="q" value=""' in html
-    assert '<script src="/js/search.js" defer></script>' in html
+    assert re.search(
+        r'<script src="/js/search\.js\?v=[0-9a-f]{10}" defer></script>', html
+    )
 
 
 def test_plain_list_has_chips_with_all_active_and_no_noindex(client):

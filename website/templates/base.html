@@ -85,18 +85,18 @@
 
   {#- The first screen uses both: Playfair Display for the logo, Poppins for
       the text. Only the latin files; latin-ext loads when a page needs it. #}
-  <link rel="preload" href="/fonts/playfair-display-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="/fonts/poppins-400-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="{{ asset_url('/fonts/playfair-display-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="{{ asset_url('/fonts/poppins-400-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
 
   {#- Order matters: site.css holds the icon base rule, which component CSS
       such as .close-icon has to override. #}
-  <link rel="stylesheet" href="/css/globals.css">
-  <link rel="stylesheet" href="/css/site.css">
-  <link rel="stylesheet" href="/css/components/header.modules.css">
+  <link rel="stylesheet" href="{{ asset_url('/css/globals.css') }}">
+  <link rel="stylesheet" href="{{ asset_url('/css/site.css') }}">
+  <link rel="stylesheet" href="{{ asset_url('/css/components/header.modules.css') }}">
   {%- block styles %}{% endblock %}
 
-  <script src="/js/theme.js" defer></script>
-  <script src="/js/menu.js" defer></script>
+  <script src="{{ asset_url('/js/theme.js') }}" defer></script>
+  <script src="{{ asset_url('/js/menu.js') }}" defer></script>
   {%- block scripts %}{% endblock %}
 </head>
 <body>
