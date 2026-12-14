@@ -66,6 +66,8 @@ def create_app() -> Flask:
                 'image_width': settings.SITE_IMAGE_WIDTH,
                 'image_height': settings.SITE_IMAGE_HEIGHT,
                 'social_links': settings.SOCIAL_LINKS,
+                # Vercel Web Analytics only where its endpoint exists.
+                'analytics': settings.ON_VERCEL,
             },
             'page_url': settings.SITE_URL + request.path,
             'now_year': datetime.now(UTC).year,

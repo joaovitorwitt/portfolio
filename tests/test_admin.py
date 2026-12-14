@@ -1093,3 +1093,11 @@ def test_showing_a_scheduled_article_says_when_it_goes_live(admin, articles):
         '"Old title" is visible again. Scheduled: it appears on the site on '
         '20 Dec 2026 at 18:00 (Brasília time).',
     ) in flashes(admin)
+
+
+@pytest.mark.parametrize('path', ['/admin/login', '/admin', '/admin/articles/7'])
+def test_admin_never_loads_web_analytics(monkeypatch, anonymous, admin, path):
+    monkeypatch.setattr(settings, 'ON_VERCEL', True)
+    client = anonymous if path == '/admin/login' else admin
+
+    assert '/_vercel/insights' not in client.get(path).text
