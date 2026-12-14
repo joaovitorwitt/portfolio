@@ -1,7 +1,7 @@
 {
   "/css/admin.css": "fbbf7d2747",
   "/css/components/articles-section.modules.css": "f265a76426",
-  "/css/components/code.modules.css": "6dde78a8f7",
+  "/css/components/code.modules.css": "e6fc069c60",
   "/css/components/footer.modules.css": "f55c3ea5fd",
   "/css/components/header.modules.css": "cbed86e429",
   "/css/components/hero.modules.css": "c2f461f381",
@@ -23,6 +23,7 @@
   "/css/pages/projects/projects.modules.css": "8c1d444599",
   "/css/site.css": "339e4d7a6f",
   "/js/admin.js": "0583c7520e",
+  "/js/code-copy.js": "eba6ff5169",
   "/js/hero.js": "84179aea72",
   "/js/menu.js": "fd4d7905fe",
   "/js/reading-progress.js": "c317b660ac",
