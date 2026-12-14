@@ -17,6 +17,9 @@
 {% block scripts %}
   <script src="{{ asset_url('/js/reading-progress.js') }}" defer></script>
   <script src="{{ asset_url('/js/share.js') }}" defer></script>
+  {%- if article.body_html %}
+  <script src="{{ asset_url('/js/code-copy.js') }}" defer></script>
+  {%- endif %}
 {%- endblock %}
 
 {% block body %}

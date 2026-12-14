@@ -280,6 +280,18 @@ def test_the_stored_body_is_shown_without_any_math_script(monkeypatch, rows):
     assert 'prose.modules.css' in html
 
 
+def test_an_article_page_loads_the_code_copy_script(client):
+    html = client.get('/articles/newest').text
+
+    assert re.search(
+        r'<script src="/js/code-copy\.js\?v=[0-9a-f]{10}" defer></script>', html
+    )
+
+
+def test_an_article_without_a_body_has_no_code_copy_script(monkeypatch, rows):
+    assert 'code-copy.js' not in article_with(monkeypatch, rows, body_html='')
+
+
 def test_inline_images_in_rendered_bodies_are_resized_on_vercel(monkeypatch, rows):
     monkeypatch.setattr(settings, 'ON_VERCEL', True)
     monkeypatch.setattr(settings, 'SECRET_KEY', 'x' * 64)
