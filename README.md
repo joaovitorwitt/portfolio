@@ -76,6 +76,9 @@ Besides CommonMark:
 | `$x_1$`, `$$ \frac{a}{b} $$` | MathML, which needs no script. A price like `$100` stays text |
 | `::: quote` ... `— Author` ... `:::` | a pull quote, with a last line starting with `—` as its attribution |
 | `::: note`, `::: warning` | a callout |
+| `## Exercícios` | everything up to the next `## ` in a panel set apart from the text |
+| `::: resposta` ... `:::` inside an exercise's list item | its answer, folded under a "Ver resposta" button |
+| `**Respostas.** 1: … 2: … 3: …`, under `## Exercícios` | the older form: one folded "Ver respostas", with a list when the numbers run 1, 2, 3… (numbers in math or code don't count), the paragraph as it is otherwise |
 | ` ```python ` | code highlighted by Pygments, coloured by `code.modules.css` |
 | tables, `~~gone~~`, `[^1]` footnotes | the usual |
 
