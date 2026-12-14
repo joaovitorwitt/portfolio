@@ -39,3 +39,32 @@ header,
 .prose h3 {
   break-after: avoid;
 }
+
+/* Every answer printed, open; the "Ver resposta" buttons have no use on paper. */
+.exercises details::details-content {
+  content-visibility: visible;
+  display: contents;
+}
+
+.exercises summary {
+  display: none !important;
+}
+
+.exercises {
+  background: none;
+}
+
+/* Without the button, a label says where the answers start. */
+.exercises details::before {
+  display: block;
+  margin-block: 1em 0.5em;
+  font-weight: 600;
+}
+
+.exercises details.answers::before {
+  content: "Respostas";
+}
+
+.exercises details.answer::before {
+  content: "Resposta";
+}

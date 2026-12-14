@@ -314,3 +314,89 @@
     overflow-y: auto;
   }
 }
+
+/* The practice section that closes an article: a panel set apart from the
+   text, with its answers folded away until asked for (website/markdown.py). */
+.exercises {
+  margin-block-start: 3.5em;
+  padding: 2.4rem 2rem;
+  border-block-start: 3px solid #4169e1;
+  border-radius: 0 0 0.6rem 0.6rem;
+  background-color: var(--border-top-color);
+}
+
+.exercises::before {
+  content: "Para praticar";
+  display: block;
+  font-size: 1.2rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  opacity: 0.65;
+}
+
+.prose .exercises h2 {
+  margin-block-start: 0.2em;
+}
+
+.exercises > * + * {
+  margin-block-start: 1.2em;
+}
+
+.exercises li + li {
+  margin-block-start: 0.8em;
+}
+
+.exercises details summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6em;
+  padding: 0.3em 1em;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font-size: 1.4rem;
+  cursor: pointer;
+  opacity: 0.75;
+  list-style: none;
+  user-select: none;
+}
+
+.exercises details summary::-webkit-details-marker {
+  display: none;
+}
+
+/* A small triangle that turns when the answer opens. */
+.exercises details summary::before {
+  content: "";
+  border-block: 0.3em solid transparent;
+  border-inline-start: 0.45em solid currentColor;
+  transition: transform 0.15s ease;
+}
+
+.exercises details[open] > summary::before {
+  transform: rotate(90deg);
+}
+
+.exercises details summary:hover,
+.exercises details summary:focus-visible,
+.exercises details[open] > summary {
+  opacity: 1;
+}
+
+.exercises details.answer {
+  margin-block-start: 0.6em;
+}
+
+.exercises details[open] > summary {
+  margin-block-end: 0.8em;
+}
+
+.exercises details > :not(summary) + * {
+  margin-block-start: 1em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .exercises details summary::before {
+    transition: none;
+  }
+}

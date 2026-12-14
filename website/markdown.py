@@ -6,6 +6,7 @@ these packages and they live in requirements-dev.txt.
 
 import logging
 import re
+import unicodedata
 from typing import NamedTuple
 
 import latex2mathml.converter
@@ -144,7 +145,8 @@ _ALLOWED_ATTRIBUTES = {
     'li': {'class', 'id'},
     'ol': {'class', 'start'},
     'pre': {'class'},
-    'section': {'class'},
+    'details': {'class'},
+    'section': {'aria-labelledby', 'class'},
     'span': {'class'},
     'sup': {'class', 'id'},
     # GFM column alignment is the only inline style that gets through.
@@ -181,6 +183,12 @@ _ALLOWED_ATTRIBUTES = {
 }
 
 _CALLOUTS = ('note', 'warning')
+
+# The practice section that closes an article, and its answers.
+EXERCISES_HEADING = 'exercicios'
+_ANSWERS_LABEL = re.compile(r'^\*\*Respostas\.\*\*[ \t]*')
+# Numbers inside math or code are never exercise numbers.
+_MATH_OR_CODE = re.compile(r'\$\$.*?\$\$|\$[^$]*\$|`[^`]*`', re.DOTALL)
 
 _code_formatter = HtmlFormatter(nowrap=True)
 
@@ -279,6 +287,139 @@ def _external_links(state) -> None:
             if child.type == 'link_open' and _is_external(child.attrGet('href') or ''):
                 child.attrSet('target', '_blank')
                 child.attrSet('rel', 'noopener')
+
+
+def _plain(text: str) -> str:
+    """'Exercícios' -> 'exercicios': lower case and without accents."""
+    decomposed = unicodedata.normalize('NFKD', text.strip().lower())
+    return ''.join(char for char in decomposed if not unicodedata.combining(char))
+
+
+def split_answers(text: str) -> list[str] | None:
+    """
+    '1: a 2: b 3: c' -> ['a', 'b', 'c'], on the Markdown source. None unless
+    the numbers run 1, 2, 3... from the very start, each followed by a colon
+    and a space; a number inside $math$ or `code` doesn't count.
+    """
+    masked = _MATH_OR_CODE.sub(lambda match: ' ' * len(match.group()), text)
+    if not re.match(r'1:\s', masked):
+        return None
+
+    bounds = []
+    number, position = 1, 0
+    while match := re.compile(rf'(?<!\S){number}:\s').search(masked, position):
+        bounds.append((match.start(), match.end()))
+        number, position = number + 1, match.end()
+
+    # A single answer, or a number out of sequence after the last one
+    # ('1: a 2: b 4: d'), is not the pattern.
+    if len(bounds) < 2 or re.search(r'(?<!\S)\d+:\s', masked[position:]):
+        return None
+
+    ends = [start for start, _ in bounds[1:]] + [len(text)]
+    answers = [
+        text[end:stop].strip() for (_, end), stop in zip(bounds, ends, strict=True)
+    ]
+    return answers if all(answers) else None
+
+
+def _html(content: str) -> Token:
+    token = Token('html_block', '', 0)
+    token.content = content
+    return token
+
+
+def _block(type_: str, tag: str, nesting: int, hidden: bool = False) -> Token:
+    token = Token(type_, tag, nesting)
+    token.block = True
+    token.hidden = hidden
+    return token
+
+
+def _answer_list(state, answers: list[str]) -> list[Token]:
+    """An <ol> with one item per answer, its inline Markdown parsed as usual."""
+    tokens = [_block('ordered_list_open', 'ol', 1)]
+    for answer in answers:
+        inline = Token('inline', '', 0)
+        inline.content = answer
+        inline.children = []
+        state.md.inline.parse(answer, state.md, state.env, inline.children)
+        tokens += [
+            _block('list_item_open', 'li', 1),
+            # Hidden, like a tight list's: the answer sits right in the <li>.
+            _block('paragraph_open', 'p', 1, hidden=True),
+            inline,
+            _block('paragraph_close', 'p', -1, hidden=True),
+            _block('list_item_close', 'li', -1),
+        ]
+    return [*tokens, _block('ordered_list_close', 'ol', -1)]
+
+
+def _answers_paragraph(state, index: int) -> int:
+    """
+    The old way to give answers: one paragraph, '**Respostas.** 1: ... 2: ...',
+    folded into a <details>. One list item per answer when the numbering is
+    clean, the paragraph as it was otherwise. Returns the index after it.
+    """
+    tokens = state.tokens
+    source = tokens[index + 1].content
+    answers = split_answers(_ANSWERS_LABEL.sub('', source, count=1))
+
+    replacement = tokens[index : index + 3]
+    if answers:
+        replacement = _answer_list(state, answers)
+
+    replacement = [
+        _html('<details class="answers"><summary>Ver respostas</summary>\n'),
+        *replacement,
+        _html('</details>\n'),
+    ]
+    tokens[index : index + 3] = replacement
+    return index + len(replacement)
+
+
+def _exercises(state) -> None:
+    """
+    '## Exercícios' and everything up to the next h2 (or the footnotes) go in
+    a <section class="exercises">, and its answers paragraph is folded away.
+    """
+    tokens = state.tokens
+    index = 0
+    while index < len(tokens):
+        token = tokens[index]
+        if not (
+            token.type == 'heading_open'
+            and token.tag == 'h2'
+            and _plain(_text_of(tokens[index + 1])) == EXERCISES_HEADING
+        ):
+            index += 1
+            continue
+
+        heading_id = escapeHtml(token.attrGet('id') or '')
+        labelled = f' aria-labelledby="{heading_id}"' if heading_id else ''
+        tokens.insert(index, _html(f'<section class="exercises"{labelled}>\n'))
+        index += 4  # the section, heading_open, inline, heading_close
+
+        while index < len(tokens) and not (
+            (tokens[index].type == 'heading_open' and tokens[index].tag in ('h1', 'h2'))
+            or tokens[index].type == 'footnote_block_open'
+        ):
+            if tokens[index].type == 'paragraph_open' and _ANSWERS_LABEL.match(
+                tokens[index + 1].content
+            ):
+                index = _answers_paragraph(state, index)
+            else:
+                index += 1
+
+        tokens.insert(index, _html('</section>\n'))
+        index += 1
+
+
+def _render_answer(_self, tokens, idx, _options, _env) -> str:
+    if tokens[idx].nesting == 1:
+        return '<details class="answer"><summary>Ver resposta</summary>\n'
+
+    return '</details>\n'
 
 
 def _figures(state) -> None:
@@ -472,7 +613,10 @@ def _build_parser() -> MarkdownIt:
     md.use(container_plugin, name='quote', render=_render_quote)
     for kind in _CALLOUTS:
         md.use(container_plugin, name=kind, render=_render_callout(kind))
+    md.use(container_plugin, name='resposta', render=_render_answer)
 
+    # First, so the rules after it also see the answers it parses.
+    md.core.ruler.push('exercises', _exercises)
     md.core.ruler.push('external_links', _external_links)
     md.core.ruler.push('figures', _figures)
     md.core.ruler.push('quote_attributions', _quote_attributions)
