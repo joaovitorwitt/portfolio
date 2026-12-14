@@ -71,3 +71,7 @@ line, and list anything that needs the desktop up front.
   `requirements-dev.txt`. Don't add a `pyproject.toml`: Vercel would read it as a
   dependency manifest.
 - Static files live in `public/`, served from the site root.
+- Templates link CSS, JS and fonts through `asset_url('/css/x.css')`, which adds
+  `?v=<hash>`; `vercel.json` caches those URLs for a year. CSS can't call it, so
+  the font URLs in `globals.css` carry their `?v=` by hand: `tests/test_assets.py`
+  says which to update when a font changes.
