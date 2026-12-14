@@ -304,6 +304,42 @@ def test_an_ordem_that_is_not_a_number_is_refused(post, articles, uploader, purg
     assert_nothing_happened(articles, uploader, purge)
 
 
+# Video
+
+
+VIDEO_MARKDOWN = MARKDOWN.replace(
+    b'status: pronto', b'video: https://youtu.be/dQw4w9WgXcQ?si=x\nstatus: pronto'
+)
+
+
+def test_the_video_is_stored_as_a_watch_link(post, articles):
+    response = post(markdown=(io.BytesIO(VIDEO_MARKDOWN), 'artigo.md'))
+
+    assert response.status_code == 201
+    assert response.json['warnings'] == []
+    assert (
+        articles.by_id[8]['video_url'] == 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'
+    )
+
+
+def test_front_matter_without_a_video_clears_it(post, articles):
+    post(markdown=(io.BytesIO(VIDEO_MARKDOWN), 'artigo.md'))
+
+    post()
+
+    assert articles.by_id[8]['video_url'] is None
+
+
+def test_a_video_on_another_site_is_refused(post, articles, uploader, purge):
+    markdown = VIDEO_MARKDOWN.replace(b'youtu.be', b'vimeo.com')
+
+    response = post(markdown=(io.BytesIO(markdown), 'artigo.md'))
+
+    assert response.status_code == 400
+    assert any('is not a link to a YouTube video' in e for e in response.json['errors'])
+    assert_nothing_happened(articles, uploader, purge)
+
+
 # Warnings and errors
 
 

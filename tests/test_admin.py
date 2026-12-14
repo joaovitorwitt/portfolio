@@ -675,6 +675,19 @@ def test_an_edit_without_a_file_keeps_the_series_of_the_stored_text(admin, artic
     assert (row['series'], row['series_order']) == ('fisica-basica', 3)
 
 
+def test_an_edit_without_a_file_keeps_the_video_of_the_stored_text(admin, articles):
+    articles.by_id[7]['body_md'] = (
+        '---\nvideo: https://www.youtube.com/shorts/dQw4w9WgXcQ\n---\n\n## Old\n'
+    )
+
+    response = admin.post('/admin/articles/7', data=form(title='Renamed'))
+
+    assert response.status_code == 302
+    assert (
+        articles.saved[-1]['video_url'] == 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'
+    )
+
+
 def test_a_long_description_is_a_warning(admin, articles):
     admin.post('/admin/articles/new', data=article_form(description='x' * 200))
 

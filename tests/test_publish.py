@@ -109,6 +109,84 @@ def test_a_bad_series_place_is_an_error(front, message):
     assert any(message in error for error in errors)
 
 
+VIDEO_ID = 'dQw4w9WgXcQ'
+
+
+@pytest.mark.parametrize(
+    'url',
+    [
+        f'https://www.youtube.com/watch?v={VIDEO_ID}',
+        f'https://youtube.com/watch?v={VIDEO_ID}',
+        f'http://m.youtube.com/watch?v={VIDEO_ID}',
+        f'https://www.youtube.com/watch?v={VIDEO_ID}&t=42s',
+        f'https://www.youtube.com/watch?feature=share&v={VIDEO_ID}',
+        f'https://youtu.be/{VIDEO_ID}',
+        f'https://youtu.be/{VIDEO_ID}?si=abc123',
+        f'https://www.youtube.com/shorts/{VIDEO_ID}',
+        f'https://youtube.com/shorts/{VIDEO_ID}/',
+        f'  https://youtu.be/{VIDEO_ID}  ',
+    ],
+)
+def test_every_accepted_youtube_link_gives_the_id(url):
+    assert publish.youtube_id(url) == VIDEO_ID
+
+
+@pytest.mark.parametrize(
+    'url',
+    [
+        '',
+        VIDEO_ID,
+        f'youtu.be/{VIDEO_ID}',
+        f'ftp://youtu.be/{VIDEO_ID}',
+        f'javascript:alert(1)//youtu.be/{VIDEO_ID}',
+        f'https://vimeo.com/{VIDEO_ID}',
+        f'https://www.youtube.com.evil.example/watch?v={VIDEO_ID}',
+        f'https://notyoutube.com/watch?v={VIDEO_ID}',
+        f'https://evil.example/?u=https://youtu.be/{VIDEO_ID}',
+        f'https://user@youtu.be/{VIDEO_ID}',
+        f'https://youtu.be:8080/{VIDEO_ID}',
+        'https://www.youtube.com/playlist?list=PL1234567890',
+        'https://www.youtube.com/@joaovitorwitt',
+        f'https://www.youtube.com/embed/{VIDEO_ID}',
+        f'https://www.youtube.com/watch?v={VIDEO_ID}&v=aaaaaaaaaaa',
+        'https://www.youtube.com/watch?v=short',
+        f'https://www.youtube.com/watch?v={VIDEO_ID}x',
+        'https://youtu.be/dQw4w9WgXc"',
+        'https://youtu.be/dQw4w9WgXc%22',
+        f'https://youtu.be/{VIDEO_ID}/extra',
+        f'https://www.youtube.com/shorts/{VIDEO_ID}/extra',
+        'https://www.youtube.com/watch?v=dQw4w9WgXc<',
+    ],
+)
+def test_other_links_have_no_youtube_id(url):
+    assert publish.youtube_id(url) is None
+
+
+def test_the_video_is_stored_as_a_canonical_watch_link():
+    fields = publish.front_matter(f'---\nvideo: "https://youtu.be/{VIDEO_ID}"\n---\n')
+
+    assert publish.parse_video(fields) == (
+        f'https://www.youtube.com/watch?v={VIDEO_ID}',
+        [],
+    )
+
+
+@pytest.mark.parametrize('front', ['', 'video: ""\n', 'video:\n'])
+def test_no_video_is_none(front):
+    fields = publish.front_matter(f'---\n{front}---\n')
+
+    assert publish.parse_video(fields) == (None, [])
+
+
+def test_a_link_that_is_not_a_video_is_an_error():
+    fields = publish.front_matter('---\nvideo: https://vimeo.com/123\n---\n')
+
+    assert publish.parse_video(fields) == (
+        None,
+        ['video: https://vimeo.com/123 is not a link to a YouTube video.'],
+    )
+
+
 def test_dates_parse_with_or_without_quotes():
     assert publish.parse_date('"2026-11-02"') == PublishDate(date(2026, 11, 2))
     assert publish.parse_date('2026-11-02') == PublishDate(date(2026, 11, 2))

@@ -73,11 +73,13 @@ def save_article(
         errors.append("Choose the article's .md file.")
 
     fields = publish.front_matter(markdown) if markdown else {}
-    # The series lives only in the front matter, so an edit that sends no file
-    # keeps reading it from the text the article already has.
+    # The series and the video live only in the front matter, so an edit that
+    # sends no file keeps reading them from the text the article already has.
     source = markdown if markdown is not None else (existing or {}).get('body_md')
-    place, series_errors = publish.parse_series(publish.front_matter(source or ''))
-    errors += series_errors
+    source_fields = publish.front_matter(source or '')
+    place, series_errors = publish.parse_series(source_fields)
+    video_url, video_errors = publish.parse_video(source_fields)
+    errors += series_errors + video_errors
     title = sent.title.strip() or publish.field_text(fields, 'titulo')
     description = sent.description.strip() or publish.field_text(fields, 'descricao')
     tags = publish.parse_tags(sent.tags) or publish.parse_tags(fields.get('tags', ''))
@@ -147,6 +149,7 @@ def save_article(
         'image_height': cover.height if cover else old.get('image_height'),
         'series': place.series,
         'series_order': place.order,
+        'video_url': video_url,
         'created_at': published,
     }
 
