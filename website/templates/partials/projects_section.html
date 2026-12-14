@@ -1,7 +1,7 @@
 {%- from 'partials/components.html' import cover, round_button -%}
-{#- The choice of cards and their copy are hand-picked on purpose: these three
-    were hardcoded in the Next.js PortfolioSection too. Only the images come
-    from the database, so they live in one place. -#}
+{#- The three most recent visible projects. Without any, the section is left
+    out rather than showing a lone "Ver todos" button. -#}
+{%- if projects %}
 <section class="portfolio section" id="portfolio">
   <div class="container">
     <div class="section-title-container">
@@ -13,43 +13,20 @@
     </div>
 
     <div class="portfolio-cards d-grid">
-      <a href="/projects/halting" class="portfolio-card portfolio-card-1">
+      {%- for project in projects %}
+      <a href="/projects/{{ project.slug }}" class="portfolio-card portfolio-card-{{ loop.index }}">
         <div class="card-image">
-          {%- if projects_by_slug['halting'] %}
-          {{ cover(projects_by_slug['halting'], alt='Halting') }}
+          {%- if project.image_url %}
+          {{ cover(project) }}
           {%- endif %}
         </div>
 
         <div class="card-heading">
-          <h3 class="card-title">Halting</h3>
-          <span class="card-subtitle">Biblioteca de física para manipular grandezas físicas como massa, tempo, comprimento, energia e muito mais.</span>
+          <h3 class="card-title">{{ project.title }}</h3>
+          <span class="card-subtitle">{{ project.description }}</span>
         </div>
       </a>
-
-      <a href="/projects/quantum-programming-project" class="portfolio-card portfolio-card-2">
-        <div class="card-image">
-          {%- if projects_by_slug['quantum-programming-project'] %}
-          {{ cover(projects_by_slug['quantum-programming-project'], alt='Quantum Programming Project') }}
-          {%- endif %}
-        </div>
-        <div class="card-heading">
-          <h3 class="card-title">Quantum Programming Project</h3>
-          <span class="card-subtitle">Construindo a próxima geração da programação quântica. Novidades em breve.</span>
-        </div>
-      </a>
-
-      <a href="/projects/physics-engine" class="portfolio-card portfolio-card-3">
-        <div class="card-image">
-          {%- if projects_by_slug['physics-engine'] %}
-          {{ cover(projects_by_slug['physics-engine'], alt='Physics Engine') }}
-          {%- endif %}
-        </div>
-
-        <div class="card-heading">
-          <h3 class="card-title">Physics Engine</h3>
-          <span class="card-subtitle">Motor de física escrito em C, feito para simular objetos, planetas e partículas do mundo real.</span>
-        </div>
-      </a>
+      {%- endfor %}
 
       <div class="portfolio-card portfolio-card-4 large-button-container">
         {{ round_button('/projects', 'Ver todos') }}
@@ -57,3 +34,4 @@
     </div>
   </div>
 </section>
+{%- endif %}

@@ -62,10 +62,7 @@ def index():
         'index.html',
         jsonld=seo.home(),
         articles=repository.search(kind='article', limit=3),
-        projects_by_slug={
-            project['slug']: project
-            for project in repository.search(kind='project', limit=LIST_LIMIT)
-        },
+        projects=repository.search(kind='project', limit=3),
     )
 
 
