@@ -344,6 +344,91 @@ def test_previous_and_next_follow_the_publishing_order(client):
     assert 'A project' not in html
 
 
+def series_rows() -> list[dict]:
+    """Three parts of a series published out of order, and one in another series."""
+    return [
+        make_content(
+            'part-1',
+            series='matematica-basica',
+            series_order=1,
+            created_at=datetime(2024, 1, 1, tzinfo=UTC),
+        ),
+        make_content(
+            'other-series',
+            series='fisica-basica',
+            series_order=1,
+            created_at=datetime(2024, 2, 1, tzinfo=UTC),
+        ),
+        make_content(
+            'part-3',
+            series='matematica-basica',
+            series_order=3,
+            created_at=datetime(2024, 3, 1, tzinfo=UTC),
+        ),
+        make_content(
+            'part-2',
+            series='matematica-basica',
+            series_order=2,
+            created_at=datetime(2024, 4, 1, tzinfo=UTC),
+        ),
+    ]
+
+
+def series_page(monkeypatch, rows: list[dict], slug: str) -> str:
+    monkeypatch.setattr(website.views, 'repository', FakeRepository(rows))
+    return create_app().test_client().get(f'/articles/{slug}').text
+
+
+def test_a_series_article_shows_its_place_and_the_series_in_order(monkeypatch):
+    html = series_page(monkeypatch, series_rows(), 'part-2')
+
+    assert '<summary>Parte 2 de 3 da série Matemática básica</summary>' in html
+    box = html[html.index('<ol class="series-list">') :]
+    box = box[: box.index('</ol>')]
+    assert re.findall(r'<li>.*?</li>', box) == [
+        '<li><a href="/articles/part-1">Title of part-1</a></li>',
+        '<li><span aria-current="page">Title of part-2</span></li>',
+        '<li><a href="/articles/part-3">Title of part-3</a></li>',
+    ]
+    assert 'other-series' not in box
+
+
+def test_previous_and_next_still_follow_publication_across_series(monkeypatch):
+    html = series_page(monkeypatch, series_rows(), 'part-3')
+
+    assert (
+        '<a href="/articles/other-series" class="article-pagination-link" rel="prev">'
+        in html
+    )
+    assert (
+        '<a href="/articles/part-2" class="article-pagination-link is-next" rel="next">'
+        in html
+    )
+
+
+def test_unpublished_parts_leave_no_gap_in_the_count(monkeypatch):
+    rows = series_rows()
+    rows[3]['hidden'] = True
+
+    html = series_page(monkeypatch, rows, 'part-3')
+
+    assert 'Parte 2 de 2 da série Matemática básica' in html
+    assert 'part-2' not in html
+
+
+def test_an_unknown_series_shows_its_slug(monkeypatch):
+    rows = series_rows()
+    rows[1]['series'] = 'quimica'
+
+    assert 'Parte 1 de 1 da série quimica' in series_page(
+        monkeypatch, rows, 'other-series'
+    )
+
+
+def test_an_article_outside_a_series_has_no_series_box(client):
+    assert 'series-box' not in client.get('/articles/middle').text
+
+
 def test_the_newest_article_has_no_next_and_the_oldest_no_previous(client):
     assert 'rel="next"' not in client.get('/articles/newest').text
     assert 'rel="prev"' not in client.get('/articles/oldest').text

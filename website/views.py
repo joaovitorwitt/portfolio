@@ -12,6 +12,7 @@ from flask import (
     url_for,
 )
 
+import settings
 from website import feeds, search, seo
 from website.db import ContentRepository
 
@@ -54,6 +55,26 @@ def get_or_404(kind: str, slug: str) -> dict:
         abort(404)
 
     return item
+
+
+def series_box(item: dict) -> dict | None:
+    """
+    The article's place among the visible articles of its series. The position
+    is counted, not read from `ordem`, so a part not yet published leaves no gap.
+    """
+    if not item.get('series'):
+        return None
+
+    parts = repository.series(item['series'])
+    slugs = [part['slug'] for part in parts]
+    if item['slug'] not in slugs:
+        return None
+
+    return {
+        'name': settings.SERIES.get(item['series'], item['series']),
+        'position': slugs.index(item['slug']) + 1,
+        'parts': parts,
+    }
 
 
 @bp.route('/')
@@ -146,6 +167,7 @@ def article(slug: str):
         jsonld=seo.blog_posting(item, seo.absolute(url), modified_time),
         article=item,
         related=related,
+        series=series_box(item),
         adjacent=repository.adjacent('article', item['created_at']),
         meta={
             'title': item['title'],

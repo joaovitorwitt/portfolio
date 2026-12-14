@@ -32,6 +32,8 @@ def make_content(slug: str, kind: str = 'article', **overrides) -> dict:
         'image_height': 500,
         'repo_url': None,
         'tags': ['physics'],
+        'series': None,
+        'series_order': None,
         'created_at': CREATED_AT,
         'updated_at': overrides.get('created_at', CREATED_AT),
     } | overrides
@@ -103,6 +105,14 @@ class FakeRepository:
                 return row
 
         return None
+
+    def series(self, series: str) -> list[dict]:
+        parts = [
+            row
+            for row in self.rows
+            if row['kind'] == 'article' and row.get('series') == series
+        ]
+        return sorted(parts, key=lambda row: (row['series_order'], row['created_at']))
 
     def adjacent(self, kind: str, created_at: datetime) -> dict:
         rows = sorted(

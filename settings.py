@@ -90,6 +90,15 @@ SOCIAL_LINKS = (
     },
 )
 
+# The series of the articles repository (its series/ folder), from the slug an
+# article's `serie:` front matter field gives to the name shown on the site.
+# Saving an article with a slug missing here warns but still stores it.
+SERIES = {
+    'matematica-basica': 'Matemática básica',
+    'fisica-basica': 'Física básica',
+    'computacao': 'Computação',
+}
+
 # Publish times are typed in the admin and shown on the site in this zone, and
 # stored in UTC. Brazil has had no daylight saving since 2019, but the zone keeps
 # that right if it comes back.

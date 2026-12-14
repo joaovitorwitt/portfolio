@@ -42,6 +42,47 @@
   gap: 2rem;
 }
 
+/* Closed, it is one line under the date; open, the series' articles in order. */
+.series-box {
+  width: min(100% - 3rem, 68ch);
+  margin-bottom: 2.5rem;
+  padding: 1rem 1.4rem;
+  border: 1px solid var(--border-top-color);
+  border-radius: 0.6rem;
+  font-size: 1.5rem;
+}
+
+.series-box summary {
+  cursor: pointer;
+}
+
+.series-list {
+  margin-block-start: 1rem;
+  padding-inline-start: 2.4rem;
+  text-align: left;
+  line-height: 1.4;
+}
+
+.series-list li + li {
+  margin-block-start: 0.6em;
+}
+
+.series-list a {
+  color: var(--default-text-color);
+  opacity: 0.8;
+}
+
+.series-list a:hover {
+  opacity: 1;
+  text-decoration: underline;
+}
+
+/* Inline, not the global inline-block, so the number stays on its first line. */
+.series-list [aria-current] {
+  display: inline;
+  font-weight: 600;
+}
+
 .article-pagination {
   display: grid;
   gap: 1.5rem;

@@ -133,6 +133,24 @@ def test_adjacent_looks_both_ways_with_bound_parameters(connection):
     assert set(result) == {'previous', 'next'}
 
 
+def test_series_lists_visible_articles_in_their_order(connection):
+    ContentRepository().series('fisica-basica')
+
+    query, params = connection.calls[0]
+    assert query.startswith('SELECT slug, title, series_order FROM content')
+    assert (
+        "kind = 'article' AND series = %s AND NOT hidden AND created_at <= now()"
+        in query
+    )
+    assert query.endswith('ORDER BY series_order, created_at')
+    assert params == ('fisica-basica',)
+
+
+def test_pages_and_the_admin_read_the_series():
+    assert {'series', 'series_order'} <= set(CONTENT_COLUMNS)
+    assert 'series, series_order' in website.db._ADMIN_ARTICLE_COLUMNS
+
+
 def test_body_md_stays_out_of_what_pages_read():
     assert 'body_md' not in CONTENT_COLUMNS
     assert {'body_html', 'has_math', 'toc', 'word_count', 'updated_at'} <= set(
@@ -258,13 +276,14 @@ def every_public_query(repository: ContentRepository) -> None:
     repository.tags('article')
     repository.get_by_slug('article', 's')
     repository.adjacent('article', datetime(2024, 1, 1, tzinfo=UTC))
+    repository.series('fisica-basica')
 
 
 def test_every_public_query_leaves_hidden_and_scheduled_rows_out(connection):
     connection.rows = [{'tag': 'physics', 'slug': 'found'}]
     every_public_query(ContentRepository())
 
-    assert len(connection.calls) == 6
+    assert len(connection.calls) == 7
     for query, _params in connection.calls:
         assert 'NOT hidden AND created_at <= now()' in query
 
@@ -333,6 +352,8 @@ def article_fields(**overrides) -> dict:
         'toc': [{'id': 'a', 'text': 'A', 'level': 2}],
         'word_count': 1,
         'body_text': 'T',
+        'series': 'fisica-basica',
+        'series_order': 2,
         'created_at': datetime(2026, 11, 2, 12, tzinfo=UTC),
     } | overrides
 
@@ -359,6 +380,7 @@ def test_update_never_dates_updated_at_before_publishing(connection):
 
     query, params = connection.calls[0]
     assert 'body_text = %(body_text)s' in query
+    assert 'series = %(series)s, series_order = %(series_order)s' in query
     assert 'updated_at = greatest(now(), %(created_at)s)' in query
     assert "WHERE kind = 'article' AND id = %(id)s" in query
     assert ' search ' not in query
@@ -450,3 +472,20 @@ def test_migration_009_indexes_in_portuguese_without_accents():
     ]
     assert 'create index if not exists content_search_idx' in sql
     assert "'english'" not in sql
+
+
+MIGRATION_010 = MIGRATION_009.with_name('010_series.sql')
+
+
+def test_migration_010_only_adds_the_series_columns():
+    flat = ' '.join(MIGRATION_010.read_text(encoding='utf-8').lower().split())
+
+    assert 'alter table content add column if not exists series text;' in flat
+    assert 'add column if not exists series_order integer;' in flat
+    assert 'check (series_order > 0)' in flat
+    assert (
+        'create index if not exists content_series_idx on content (series, series_order)'
+        in flat
+    )
+    statements = [line for line in flat.split(';') if 'drop' in line]
+    assert statements == []
