@@ -1101,3 +1101,21 @@ def test_admin_never_loads_web_analytics(monkeypatch, anonymous, admin, path):
     client = anonymous if path == '/admin/login' else admin
 
     assert '/_vercel/insights' not in client.get(path).text
+
+
+def test_list_links_a_scheduled_article_to_its_preview(admin, articles):
+    articles.by_id[7]['created_at'] = LATER
+
+    page = admin.get('/admin').text
+
+    assert '/articles/old?preview=' in page
+    assert '>Preview</a>' in page
+
+
+@pytest.mark.parametrize(
+    'change', [{'created_at': LATER, 'hidden': True}, {'hidden': False}]
+)
+def test_list_has_no_preview_for_hidden_or_published_articles(admin, articles, change):
+    articles.by_id[7] |= change
+
+    assert '?preview=' not in admin.get('/admin').text

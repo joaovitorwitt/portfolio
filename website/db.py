@@ -231,6 +231,19 @@ class ContentRepository:
 
         return row
 
+    def get_scheduled(self, kind: str, slug: str) -> dict | None:
+        """
+        A row dated in the future, for its preview link. Hidden rows stay out:
+        only the date is skipped, so nothing else a preview could reach changes.
+        """
+        query = (
+            f'{_SELECT} WHERE kind = %s AND slug = %s '
+            'AND NOT hidden AND created_at > now()'
+        )
+
+        with get_pool().connection() as conn:
+            return conn.execute(query, (kind, slug)).fetchone()
+
     def series(self, series: str) -> list[dict]:
         """The articles of a series, in the order its `ordem` fields give."""
         query = (

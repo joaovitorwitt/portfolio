@@ -38,6 +38,9 @@
   <section class="blog-post section-header-offset">
     <div class="blog-post-container container">
       <div class="blog-post-data">
+        {%- if preview_release %}
+        <p class="preview-banner" role="status">Prévia: sai em {{ preview_release }}</p>
+        {%- endif %}
         <h1 class="blog-post-title title">{{ article.title }}</h1>
 
         <div class="article-data">

@@ -160,6 +160,14 @@ ready, upload its `artigo.md` together with the files from its `imagens/` folder
   - The first visitor after the publish time may still get the cached home
     page, list or RSS while Vercel refreshes it (`stale-while-revalidate`). The
     article's own address works at once, because a 404 is never cached.
+  - **Preview link:** `/articles/<slug>?preview=<token>` shows a scheduled
+    article as it will look, with a "Prévia: sai em …" banner, to anyone with
+    the link and no login. The token is the slug signed with `SECRET_KEY`
+    (`website/preview.py`), lasts 7 days and opens that one article only;
+    hidden ones never. A bad or expired token is a plain 404, and once the
+    article is out the link shows the normal page. Previews are `no-store`
+    and `noindex`. The admin list links it as **Preview**, and the publishing
+    API returns it as `preview_url`. Rotating `SECRET_KEY` voids every link.
 
 Signing in uses the `admin_users` table (migration `006`): a username and a
 scrypt password hash. Five wrong passwords lock the account for 15 minutes,
@@ -194,7 +202,7 @@ The request is `multipart/form-data`, with the header
 
 | Status | Body |
 | --- | --- |
-| `201` created, `200` updated | `{"id", "slug", "url", "created", "warnings": []}` |
+| `201` created, `200` updated | `{"id", "slug", "url", "created", "warnings": []}`, plus `"preview_url"` when the article is scheduled and not hidden |
 | `400` something in the article is wrong; nothing saved | `{"errors": []}` |
 | `401` missing or wrong token, or `PUBLISH_TOKEN_HASH` isn't set | `{"errors": []}` |
 | `413` over 4.5 MB | `{"errors": []}`, or Vercel's own text when it refuses first |

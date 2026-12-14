@@ -4,6 +4,7 @@ from flask import (
     Blueprint,
     Response,
     abort,
+    g,
     jsonify,
     make_response,
     redirect,
@@ -13,7 +14,7 @@ from flask import (
 )
 
 import settings
-from website import feeds, publish, search, seo
+from website import feeds, preview, publish, search, seo
 from website.db import ContentRepository
 
 log = logging.getLogger(__name__)
@@ -57,15 +58,24 @@ def get_or_404(kind: str, slug: str) -> dict:
     return item
 
 
-def series_box(item: dict) -> dict | None:
+def series_order(part: dict) -> tuple:
+    """The order repository.series() gives: by `ordem`, empty last, then date."""
+    order = part.get('series_order')
+    return (order is None, order or 0, part['created_at'])
+
+
+def series_box(item: dict, previewing: bool = False) -> dict | None:
     """
     The article's place among the visible articles of its series. The position
     is counted, not read from `ordem`, so a part not yet published leaves no gap.
+    A preview counts the scheduled article in, as it will be once it is out.
     """
     if not item.get('series'):
         return None
 
     parts = repository.series(item['series'])
+    if previewing:
+        parts = sorted([*parts, item], key=series_order)
     slugs = [part['slug'] for part in parts]
     if item['slug'] not in slugs:
         return None
@@ -156,6 +166,10 @@ def articles():
 @bp.route('/articles/<slug>')
 def article(slug: str):
     item = repository.get_by_slug('article', slug)
+    previewing = False
+    if item is None and preview.opens(request.args.get('preview'), slug):
+        item = repository.get_scheduled('article', slug)
+        previewing = item is not None
     if item is None:
         # The database goes first, so an article published under an old slug
         # is shown rather than redirected.
@@ -178,26 +192,39 @@ def article(slug: str):
     )
     url = url_for('pages.article', slug=item['slug'])
 
-    return render_template(
-        'articles/detail.html',
-        jsonld=seo.blog_posting(item, seo.absolute(url), modified_time),
-        article=item,
-        related=related,
-        series=series_box(item),
-        video=video_embed(item),
-        adjacent=repository.adjacent('article', item['created_at']),
-        meta={
-            'title': item['title'],
-            'description': item['description'],
-            'type': 'article',
-            'image': item['image_url'],
-            'image_width': item['image_width'],
-            'image_height': item['image_height'],
-            'published_time': item['created_at'],
-            'modified_time': modified_time,
-            'tags': item['tags'],
-        },
+    if previewing:
+        # Never stored by the CDN or the browser, never indexed.
+        g.no_store = True
+
+    response = make_response(
+        render_template(
+            'articles/detail.html',
+            jsonld=seo.blog_posting(item, seo.absolute(url), modified_time),
+            article=item,
+            preview_release=preview.release_time(item['created_at'])
+            if previewing
+            else None,
+            related=related,
+            series=series_box(item, previewing),
+            video=video_embed(item),
+            adjacent=repository.adjacent('article', item['created_at']),
+            meta={
+                'title': item['title'],
+                'description': item['description'],
+                'type': 'article',
+                'image': item['image_url'],
+                'image_width': item['image_width'],
+                'image_height': item['image_height'],
+                'published_time': item['created_at'],
+                'modified_time': modified_time,
+                'tags': item['tags'],
+                'noindex': previewing,
+            },
+        )
     )
+    if previewing:
+        response.headers['X-Robots-Tag'] = 'noindex'
+    return response
 
 
 @bp.route('/projects')

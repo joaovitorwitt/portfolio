@@ -9,7 +9,7 @@ from datetime import UTC, datetime
 from flask import Blueprint, request, url_for
 
 import settings
-from website import auth, cache, publish, saving
+from website import auth, cache, preview, publish, saving
 from website.db import ArticleAdmin
 
 bp = Blueprint('api', __name__)
@@ -79,10 +79,14 @@ def save_article():
         warnings.append(result.cache_error)
 
     slug = result.values['slug']
-    return {
+    answer = {
         'id': result.article_id,
         'slug': slug,
         'url': settings.SITE_URL + url_for('pages.article', slug=slug),
         'created': existing is None,
         'warnings': warnings,
-    }, 200 if existing else 201
+    }
+    hidden = bool(existing and existing['hidden'])
+    if result.published > clock() and not hidden:
+        answer['preview_url'] = preview.url(slug)
+    return answer, 200 if existing else 201

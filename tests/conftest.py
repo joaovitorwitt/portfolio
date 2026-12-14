@@ -107,6 +107,18 @@ class FakeRepository:
 
         return None
 
+    def get_scheduled(self, kind: str, slug: str) -> dict | None:
+        for row in self.all_rows:
+            if (
+                row['kind'] == kind
+                and row['slug'] == slug
+                and not row.get('hidden')
+                and row['created_at'] > self.now
+            ):
+                return row
+
+        return None
+
     def series(self, series: str) -> list[dict]:
         parts = [
             row
